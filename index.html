@@ -1,0 +1,3817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ANATOMY PAC — Educational Arcade Game</title>
+  <!-- Retro arcade display font + clean modern UI font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RETRO ARCADE THEME
+       ========================================================================== */
+    :root {
+      --bg-deep: #050a18;
+      --bg-navy: #0a1329;
+      --bg-panel: rgba(13, 23, 48, 0.92);
+      --bg-panel-solid: #0d1730;
+      --border-blue: #2563eb;
+      --border-glow: rgba(59, 130, 246, 0.45);
+      --neon-blue: #3b82f6;
+      --neon-cyan: #22d3ee;
+      --pac-yellow: #facc15;
+      --pac-yellow-dark: #ca8a04;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-arcade: 'Press Start 2P', monospace;
+      --font-ui: 'Noto Sans Thai', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(37, 99, 235, 0.16), transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(34, 211, 238, 0.12), transparent 42%),
+        linear-gradient(180deg, #050a18 0%, #091228 100%);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       MAIN LAYOUT SHELL
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* TOP ARCADE HEADER & HUD */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1.5px solid rgba(59, 130, 246, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 10px 16px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55));
+    }
+
+    .brand-title {
+      font-family: var(--font-arcade);
+      font-size: clamp(0.85rem, 2.2vw, 1.15rem);
+      color: var(--pac-yellow);
+      letter-spacing: 1px;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.45), 2px 2px 0 #1e3a8a;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--neon-cyan);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(5, 10, 24, 0.8);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius-md);
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    .stat-label {
+      color: var(--text-secondary);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-family: var(--font-arcade);
+      font-size: 0.78rem;
+      color: var(--text-primary);
+    }
+
+    .stat-value.score { color: var(--pac-yellow); }
+    .stat-value.timer { color: var(--neon-cyan); }
+    .stat-value.timer.low { color: var(--rose); animation: pulseFast 0.7s infinite; }
+
+    .lives-display {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .life-icon {
+      width: 16px;
+      height: 16px;
+      transition: transform 0.25s, opacity 0.25s;
+    }
+
+    .life-icon.lost {
+      opacity: 0.2;
+      transform: scale(0.8);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #172554 0%, #0f172a 100%);
+      color: var(--text-primary);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      border-radius: var(--radius-md);
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      box-shadow: 0 3px 0 #091228;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #091228;
+    }
+
+    /* ==========================================================================
+       FIXED QUESTION PANEL ABOVE MAZE
+       ========================================================================== */
+    .question-panel {
+      background: linear-gradient(180deg, rgba(16, 30, 66, 0.96) 0%, rgba(10, 19, 41, 0.96) 100%);
+      border: 1.5px solid rgba(59, 130, 246, 0.55);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4), 0 0 18px rgba(37, 99, 235, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .question-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge-level {
+      background: rgba(37, 99, 235, 0.25);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      color: #93c5fd;
+    }
+
+    .badge-topic {
+      background: rgba(34, 211, 238, 0.15);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: var(--neon-cyan);
+    }
+
+    .badge-qnum {
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: var(--pac-yellow);
+    }
+
+    .target-tracker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(5, 10, 24, 0.65);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .target-dots {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .target-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      transition: all 0.25s ease;
+    }
+
+    .target-dot.done {
+      background: var(--emerald);
+      border-color: #6ee7b7;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .question-text {
+      font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.38;
+    }
+
+    /* LIVE LEARNING FEEDBACK BANNER (Non-blocking) */
+    .feedback-strip {
+      margin-top: 8px;
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+      animation: slideDownFade 0.22s ease-out;
+    }
+
+    .feedback-strip.visible {
+      display: flex;
+    }
+
+    .feedback-strip.correct {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #d1fae5;
+    }
+
+    .feedback-strip.incorrect {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #ffe4e6;
+    }
+
+    .feedback-strip.info {
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.5);
+      color: #dbeafe;
+    }
+
+    .feedback-content {
+      flex: 1;
+    }
+
+    .feedback-header {
+      font-weight: 800;
+      margin-bottom: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feedback-terms {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .term-chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(5, 10, 24, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+    }
+
+    .feedback-dismiss {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      opacity: 0.75;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
+    .feedback-dismiss:hover { opacity: 1; }
+
+    /* ==========================================================================
+       MAZE CANVAS ARENA
+       ========================================================================== */
+    .arena-wrapper {
+      position: relative;
+      width: 100%;
+      background: #040814;
+      border: 2px solid var(--border-blue);
+      border-radius: var(--radius-lg);
+      box-shadow:
+        0 0 28px rgba(37, 99, 235, 0.25),
+        0 14px 36px rgba(0, 0, 0, 0.6),
+        inset 0 0 24px rgba(30, 64, 175, 0.2);
+      overflow: hidden;
+      aspect-ratio: 19 / 13;
+      max-height: 62vh;
+      margin: 0 auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #040814;
+    }
+
+    /* OVERLAY SCREENS INSIDE ARENA */
+    .arena-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 10, 24, 0.88);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+      transition: opacity 0.22s ease;
+    }
+
+    .arena-overlay.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 540px;
+      background: linear-gradient(180deg, #0f1d3d 0%, #091228 100%);
+      border: 2px solid rgba(59, 130, 246, 0.65);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(59, 130, 246, 0.25);
+      max-height: 100%;
+      overflow-y: auto;
+    }
+
+    .overlay-title {
+      font-family: var(--font-arcade);
+      font-size: clamp(0.95rem, 2.6vw, 1.35rem);
+      color: var(--pac-yellow);
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .overlay-desc {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+
+    .level-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .level-card-btn {
+      background: rgba(5, 10, 24, 0.78);
+      border: 1.5px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius-md);
+      padding: 10px 8px;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .level-card-btn:hover,
+    .level-card-btn.selected {
+      border-color: var(--pac-yellow);
+      background: rgba(37, 99, 235, 0.24);
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .level-card-num {
+      font-family: var(--font-arcade);
+      font-size: 0.65rem;
+      color: var(--neon-cyan);
+      margin-bottom: 4px;
+    }
+
+    .level-card-name {
+      font-weight: 800;
+      font-size: 0.82rem;
+      margin-bottom: 2px;
+    }
+
+    .level-card-sub {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      line-height: 1.25;
+    }
+
+    .controls-hint {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    /* ==========================================================================
+       ARCADE BUTTONS & CONTROLS BAR (OUTSIDE CANVAS)
+       ========================================================================== */
+    .arcade-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-weight: 800;
+      font-size: 0.84rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.14s ease;
+      text-transform: uppercase;
+    }
+
+    .arcade-btn-primary {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      color: #091228;
+      border-color: #fef08a;
+      box-shadow: 0 4px 0 #a16207, 0 0 18px rgba(250, 204, 21, 0.35);
+    }
+
+    .arcade-btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .arcade-btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #a16207;
+    }
+
+    .arcade-btn-blue {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 4px 0 #1e3a8a, 0 0 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .arcade-btn-blue:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .arcade-btn-blue:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1e3a8a;
+    }
+
+    .arcade-btn-ghost {
+      background: linear-gradient(180deg, #172554 0%, #0f172a 100%);
+      color: #e2e8f0;
+      border-color: rgba(96, 165, 250, 0.45);
+      box-shadow: 0 3px 0 #050a18;
+    }
+
+    .arcade-btn-ghost:hover {
+      border-color: var(--neon-cyan);
+      color: var(--neon-cyan);
+      transform: translateY(-1px);
+    }
+
+    .arcade-btn-ghost:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #050a18;
+    }
+
+    .arcade-btn-danger {
+      background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+      color: #ffffff;
+      border-color: #fda4af;
+      box-shadow: 0 3px 0 #881337;
+    }
+
+    .controls-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-panel);
+      border: 1.5px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    /* QUICK LEVEL SELECTOR BAR */
+    .level-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(5, 10, 24, 0.72);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius-md);
+      padding: 4px;
+    }
+
+    .level-switch-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .level-switch-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .level-switch-btn:hover {
+      color: #ffffff;
+      background: rgba(37, 99, 235, 0.25);
+    }
+
+    .level-switch-btn.active {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border-color: #60a5fa;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .swipe-hint-bar {
+      width: 100%;
+      text-align: center;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* QUESTION PROMPT & EXPLANATION POPUPS */
+    .popup-modal-box {
+      max-width: 540px;
+    }
+
+    .popup-question-card {
+      background: rgba(5, 10, 24, 0.78);
+      border: 1.5px solid rgba(59, 130, 246, 0.45);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 10px 0 14px;
+    }
+
+    .popup-question-text {
+      font-size: clamp(1.02rem, 2.6vw, 1.24rem);
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.5;
+    }
+
+    .popup-target-note {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pac-yellow);
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .popup-answer-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .popup-answer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.6);
+      color: #6ee7b7;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .popup-explanation-box {
+      background: rgba(5, 10, 24, 0.75);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      color: #e2e8f0;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .popup-reset-note {
+      font-size: 0.76rem;
+      color: var(--neon-cyan);
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       MODALS (GAME SUMMARY & TEACHER QUESTION MANAGER)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      background: linear-gradient(180deg, #0f1d3d 0%, #081024 100%);
+      border: 2px solid rgba(59, 130, 246, 0.6);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(5, 10, 24, 0.55);
+    }
+
+    .modal-title {
+      font-family: var(--font-arcade);
+      font-size: clamp(0.75rem, 2vw, 0.98rem);
+      color: var(--pac-yellow);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid rgba(59, 130, 246, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      background: rgba(5, 10, 24, 0.55);
+    }
+
+    /* SUMMARY STATS GRID */
+    .summary-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .summary-stat-card {
+      background: rgba(5, 10, 24, 0.75);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: var(--radius-md);
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .summary-stat-card .s-val {
+      font-family: var(--font-arcade);
+      font-size: 1rem;
+      color: var(--pac-yellow);
+      margin-bottom: 4px;
+    }
+
+    .summary-stat-card .s-lbl {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .review-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .review-item {
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      border: 1px solid transparent;
+    }
+
+    .review-item.correct {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .review-item.incorrect {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.4);
+    }
+
+    /* TEACHER QUESTION MANAGER STYLES */
+    .qm-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .qm-filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .qm-tab {
+      background: rgba(5, 10, 24, 0.7);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qm-tab.active {
+      background: var(--neon-blue);
+      color: #ffffff;
+      border-color: #93c5fd;
+    }
+
+    .qm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qm-card {
+      background: rgba(5, 10, 24, 0.72);
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .qm-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .qm-card-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .qm-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      background: rgba(5, 10, 24, 0.88);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: var(--radius-sm);
+      color: #ffffff;
+      padding: 8px 10px;
+      font-family: var(--font-ui);
+      font-size: 0.86rem;
+      width: 100%;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.2);
+    }
+
+    .option-editor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .option-editor-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .option-correct-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .inline-confirm {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      color: #ffe4e6;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       ANIMATIONS & RESPONSIVE RULES
+       ========================================================================== */
+    @keyframes pulseFast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+      .app-shell {
+        padding: 6px 6px calc(14px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+      }
+
+      .top-bar {
+        padding: 7px 10px;
+        gap: 6px;
+        border-radius: 12px;
+      }
+
+      .brand-icon {
+        width: 26px;
+        height: 26px;
+      }
+
+      .brand-title {
+        font-size: 0.76rem;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .hud-stats {
+        width: 100%;
+        justify-content: space-between;
+        gap: 5px;
+      }
+
+      .stat-pill {
+        padding: 4px 8px;
+        gap: 5px;
+        border-radius: 9px;
+      }
+
+      .stat-label {
+        font-size: 0.62rem;
+      }
+
+      .stat-value {
+        font-size: 0.68rem;
+      }
+
+      .life-icon {
+        width: 13px;
+        height: 13px;
+      }
+
+      .icon-btn {
+        padding: 5px 8px;
+        font-size: 0.72rem;
+      }
+
+      .question-panel {
+        padding: 8px 11px;
+        border-radius: 12px;
+      }
+
+      .question-meta {
+        gap: 5px;
+        margin-bottom: 4px;
+      }
+
+      .badge {
+        padding: 2px 7px;
+        font-size: 0.64rem;
+      }
+
+      .target-tracker {
+        font-size: 0.68rem;
+        padding: 3px 8px;
+      }
+
+      .question-text {
+        font-size: 0.9rem;
+        line-height: 1.36;
+      }
+
+      .feedback-strip {
+        margin-top: 6px;
+        padding: 6px 9px;
+        font-size: 0.75rem;
+      }
+
+      .level-selector-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .level-card-btn {
+        padding: 8px 10px;
+      }
+
+      .overlay-card {
+        padding: 14px 14px;
+      }
+
+      .overlay-desc {
+        font-size: 0.8rem;
+        margin-bottom: 10px;
+      }
+
+      .controls-hint {
+        display: none;
+      }
+
+      .summary-stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .controls-footer {
+        flex-direction: column;
+        padding: 8px 10px;
+        gap: 8px;
+        border-radius: 12px;
+      }
+
+      .level-switcher {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .level-switch-btn {
+        flex: 1;
+        text-align: center;
+        padding: 7px 6px;
+      }
+
+      .action-buttons {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .action-buttons .arcade-btn {
+        padding: 8px 8px;
+        font-size: 0.74rem;
+        width: 100%;
+      }
+
+      .arena-wrapper {
+        max-height: 58dvh;
+        border-radius: 12px;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .btn-qm-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       MAIN APPLICATION CONTAINER
+       ======================================================================== -->
+  <div class="app-shell">
+    <!-- TOP BAR: BRAND & LIVE HUD -->
+    <header class="top-bar">
+      <div class="brand">
+        <!-- Inline SVG Arcade Pac Logo -->
+        <svg class="brand-icon" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 20 L36 10 A18 18 0 1 0 36 30 Z" fill="#facc15" stroke="#fef08a" stroke-width="1.5" />
+          <circle cx="20" cy="10" r="2.4" fill="#091228" />
+        </svg>
+        <div>
+          <div class="brand-title">ANATOMY PAC</div>
+          <div class="brand-sub">เกมอาร์เคดทบทวนกายวิภาคศาสตร์</div>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="คะแนนปัจจุบัน">
+          <span class="stat-label">คะแนน</span>
+          <span id="hudScore" class="stat-value score">0</span>
+        </div>
+
+        <div class="stat-pill" title="เวลาที่เหลือ">
+          <span class="stat-label">เวลา</span>
+          <span id="hudTimer" class="stat-value timer">02:00</span>
+        </div>
+
+        <div class="stat-pill" title="ชีวิตที่เหลือ">
+          <span class="stat-label">ชีวิต</span>
+          <div id="hudLives" class="lives-display" aria-label="ชีวิตที่เหลือ"></div>
+        </div>
+
+        <button id="btnMute" class="icon-btn" type="button" title="เปิด/ปิดเสียงเอฟเฟกต์">
+          <span id="muteIcon">🔊</span>
+        </button>
+
+        <button id="btnQuestionManager" class="icon-btn" type="button" title="จัดการคลังคำถาม (โหมดอาจารย์)">
+          <span>⚙</span><span class="btn-qm-label">คลังคำถาม</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- FIXED ANATOMY QUESTION PANEL ABOVE MAZE -->
+    <section class="question-panel" aria-live="polite">
+      <div class="question-meta">
+        <div class="meta-badges">
+          <span id="qLevelBadge" class="badge badge-level">ด่าน 1: Anatomy – Nerve</span>
+          <span id="qTopicBadge" class="badge badge-topic">Anatomy – Nerve</span>
+          <span id="qCounterBadge" class="badge badge-qnum">ข้อ 1 / 5</span>
+        </div>
+        <div id="targetTracker" class="target-tracker">
+          <span id="targetLabel">เก็บคำตอบ 1 ข้อ:</span>
+          <div id="targetDots" class="target-dots"></div>
+        </div>
+      </div>
+
+      <div id="questionText" class="question-text">
+        กด "เริ่มเกม" เพื่อบังคับตัวละครไปเก็บคำตอบศัพท์กายวิภาคภาษาอังกฤษที่ถูกต้อง!
+      </div>
+
+      <!-- NON-BLOCKING LEARNING FEEDBACK BANNER -->
+      <div id="feedbackStrip" class="feedback-strip" role="status">
+        <div class="feedback-content">
+          <div id="feedbackHeader" class="feedback-header"></div>
+          <div id="feedbackExplanation"></div>
+          <div id="feedbackTerms" class="feedback-terms"></div>
+        </div>
+        <button id="btnDismissFeedback" class="feedback-dismiss" type="button" aria-label="Dismiss feedback">✕</button>
+      </div>
+    </section>
+
+    <!-- RESPONSIVE GAME CANVAS ARENA -->
+    <main class="arena-wrapper" id="arenaWrapper">
+      <canvas id="gameCanvas" aria-label="Anatomy Pac Maze Game"></canvas>
+
+      <!-- START / PAUSE / LEVEL TRANSITION OVERLAY -->
+      <div id="arenaOverlay" class="arena-overlay">
+        <div class="overlay-card" id="overlayCard">
+          <h1 id="overlayTitle" class="overlay-title">ANATOMY PAC</h1>
+          <p id="overlayDesc" class="overlay-desc">
+            อ่านโจทย์ภาษาไทยด้านบน แล้วบังคับตัวละครไปเก็บ <strong>คำตอบศัพท์กายวิภาคภาษาอังกฤษที่ถูกต้อง</strong> พร้อมหลบผีในเขาวงกต!
+          </p>
+
+          <!-- Level Selection Cards -->
+          <div id="levelSelector" class="level-selector-grid">
+            <button type="button" class="level-card-btn selected" data-level="1">
+              <div class="level-card-num">LEVEL 1</div>
+              <div class="level-card-name">Anatomy – Nerve</div>
+              <div class="level-card-sub">ตำแหน่งและเส้นทางเดินของเส้นประสาท</div>
+            </button>
+            <button type="button" class="level-card-btn" data-level="2">
+              <div class="level-card-num">LEVEL 2</div>
+              <div class="level-card-name">Anatomy – Nerve</div>
+              <div class="level-card-sub">เส้นประสาทเลี้ยงกล้ามเนื้อแขนและมือ</div>
+            </button>
+            <button type="button" class="level-card-btn" data-level="3">
+              <div class="level-card-num">LEVEL 3</div>
+              <div class="level-card-name">Function – Muscle action</div>
+              <div class="level-card-sub">หน้าที่กล้ามเนื้อปลายแขนและมือ</div>
+            </button>
+          </div>
+
+          <div class="controls-hint">
+            <span>บังคับ: <span class="kbd">↑↓←→</span> หรือ <span class="kbd">WASD</span></span>
+            <span>พักเกม: <span class="kbd">P</span> / <span class="kbd">Space</span></span>
+            <span>มือถือ: ปัดนิ้วบนเขาวงกตเพื่อบังคับทิศทาง</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+            <button id="btnOverlayPrimary" class="arcade-btn arcade-btn-primary" type="button">
+              ▶ เริ่มเกม
+            </button>
+            <button id="btnOverlaySecondary" class="arcade-btn arcade-btn-ghost" type="button" style="display:none;">
+              เล่นด่านนี้ใหม่
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- CONTROLS BAR & LEVEL SELECTOR (OUTSIDE CANVAS) -->
+    <footer class="controls-footer">
+      <div class="level-switcher" role="group" aria-label="เลือกระดับความยาก">
+        <span class="level-switch-label">เลือกด่าน:</span>
+        <button type="button" class="level-switch-btn active" data-switch-level="1">ด่าน 1</button>
+        <button type="button" class="level-switch-btn" data-switch-level="2">ด่าน 2</button>
+        <button type="button" class="level-switch-btn" data-switch-level="3">ด่าน 3</button>
+      </div>
+
+      <div class="action-buttons">
+        <button id="btnPause" class="arcade-btn arcade-btn-ghost" type="button">⏸ พักเกม</button>
+        <button id="btnRestart" class="arcade-btn arcade-btn-ghost" type="button">↺ เริ่มใหม่</button>
+        <button id="btnSummaryLog" class="arcade-btn arcade-btn-ghost" type="button">📋 สรุปการเรียน</button>
+      </div>
+
+      <div class="swipe-hint-bar">
+        💡 ปัดนิ้วบนแผนที่เขาวงกต (มือถือ) หรือใช้ปุ่มลูกศร / WASD (คอมพิวเตอร์) เพื่อบังคับตัวละคร
+      </div>
+    </footer>
+  </div>
+
+  <!-- ========================================================================
+       MODAL A: QUESTION PROMPT POP-UP (แสดงโจทย์ก่อนเริ่มเก็บคำตอบแต่ละข้อ)
+       ======================================================================== -->
+  <div id="questionPromptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle">
+    <div class="modal-box popup-modal-box">
+      <div class="modal-header">
+        <h2 id="promptModalTitle" class="modal-title">โจทย์ข้อที่ 1</h2>
+        <span id="promptLevelBadge" class="badge badge-level">ด่าน 1</span>
+      </div>
+      <div class="modal-body">
+        <div class="level-switcher" role="group" aria-label="เลือกระดับความยาก" style="width:100%; justify-content:space-between; margin-bottom:12px;">
+          <span class="level-switch-label">เลือกด่าน:</span>
+          <button type="button" class="level-switch-btn active" data-switch-level="1">ด่าน 1</button>
+          <button type="button" class="level-switch-btn" data-switch-level="2">ด่าน 2</button>
+          <button type="button" class="level-switch-btn" data-switch-level="3">ด่าน 3</button>
+        </div>
+
+        <div class="meta-badges" style="margin-bottom:6px;">
+          <span id="promptTopicBadge" class="badge badge-topic">Anatomy – Nerve</span>
+          <span id="promptCounterBadge" class="badge badge-qnum">ข้อ 1 / 5</span>
+        </div>
+
+        <div class="popup-question-card">
+          <div id="promptQuestionText" class="popup-question-text"></div>
+          <div id="promptTargetNote" class="popup-target-note"></div>
+        </div>
+
+        <div style="font-size:0.78rem; color:#94a3b8; text-align:center;">
+          อ่านโจทย์ให้พร้อม แล้วกดเริ่มเกมเพื่อบังคับตัวละครไปเก็บคำตอบศัพท์ภาษาอังกฤษที่ถูกต้อง (ตอบถูกได้ข้อละ 10 คะแนน)
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button id="btnPromptSelectLevel" class="arcade-btn arcade-btn-ghost" type="button" style="padding:8px 13px; font-size:0.78rem;">
+          🎯 เลือกด่าน
+        </button>
+        <button id="btnStartQuestionPlay" class="arcade-btn arcade-btn-primary" type="button">
+          ▶ เริ่มเกม
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL B: KNOWLEDGE EXPLANATION POP-UP (อธิบายความรู้สั้นๆ หลังตอบถูก)
+       ======================================================================== -->
+  <div id="explanationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="expModalTitle">
+    <div class="modal-box popup-modal-box">
+      <div class="modal-header">
+        <h2 id="expModalTitle" class="modal-title" style="color:#34d399;">✓ ตอบถูกต้อง!</h2>
+        <span id="expBonusBadge" class="badge badge-qnum">+10 คะแนน</span>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:0.76rem; color:#94a3b8; font-weight:700; text-transform:uppercase; margin-bottom:6px;">
+          คำตอบที่ถูกต้อง
+        </div>
+        <div id="expAnswerPills" class="popup-answer-pills"></div>
+
+        <div class="popup-explanation-box">
+          <div style="font-size:0.74rem; color:#6ee7b7; font-weight:800; margin-bottom:4px;">เกร็ดความรู้กายวิภาคศาสตร์</div>
+          <div id="expExplanationText"></div>
+        </div>
+
+        <div id="expTermsContainer" class="feedback-terms"></div>
+
+        <div id="expResetNote" class="popup-reset-note">
+          <span>↺</span>
+          <span>เมื่อกดปุ่มด้านล่าง ระบบจะรีเซ็ตตำแหน่งเกมใหม่และแสดงโจทย์ข้อถัดไป</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnExpNextQuestion" class="arcade-btn arcade-btn-primary" type="button">
+          ▶ ไปข้อถัดไป
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: GAME COMPLETION / STUDY SUMMARY
+       ======================================================================== -->
+  <div id="summaryModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="summaryTitle" class="modal-title">สรุปผลการเล่น</h2>
+        <button id="btnCloseSummary" class="icon-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="summaryBanner" style="text-align:center; margin-bottom:14px; font-size:0.9rem; color:#cbd5e1;"></div>
+        <div class="summary-stats-grid">
+          <div class="summary-stat-card">
+            <div id="sumScore" class="s-val">0</div>
+            <div class="s-lbl">คะแนนรวม</div>
+          </div>
+          <div class="summary-stat-card">
+            <div id="sumAccuracy" class="s-val">0%</div>
+            <div class="s-lbl">ความแม่นยำ</div>
+          </div>
+          <div class="summary-stat-card">
+            <div id="sumTime" class="s-val">00:00</div>
+            <div class="s-lbl">เวลาที่ใช้</div>
+          </div>
+          <div class="summary-stat-card">
+            <div id="sumLives" class="s-val">3 / 3</div>
+            <div class="s-lbl">ชีวิตที่เหลือ</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:0.84rem; text-transform:uppercase; letter-spacing:0.05em; color:#93c5fd; margin-bottom:8px;">
+          ทบทวนคำตอบและคำอธิบายกายวิภาคศาสตร์
+        </h3>
+        <div id="summaryReviewList" class="review-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnSummaryNextLevel" class="arcade-btn arcade-btn-blue" type="button" style="display:none;">
+          ⏭ ด่านถัดไป
+        </button>
+        <button id="btnPlayAgain" class="arcade-btn arcade-btn-primary" type="button">
+          ▶ เล่นอีกครั้ง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: TEACHER QUESTION MANAGER (ADD / EDIT / DELETE)
+       ======================================================================== -->
+  <div id="qmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qmTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="qmTitle" class="modal-title">จัดการคลังคำถาม</h2>
+        <button id="btnCloseQM" class="icon-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- LIST VIEW -->
+        <div id="qmListView">
+          <div class="qm-toolbar">
+            <div class="qm-filter-tabs">
+              <button type="button" class="qm-tab active" data-qm-level="all">ทุกด่าน</button>
+              <button type="button" class="qm-tab" data-qm-level="1">ด่าน 1</button>
+              <button type="button" class="qm-tab" data-qm-level="2">ด่าน 2</button>
+              <button type="button" class="qm-tab" data-qm-level="3">ด่าน 3</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnAddQuestion" type="button" class="arcade-btn arcade-btn-primary" style="padding:7px 12px; font-size:0.75rem;">
+                + เพิ่มคำถาม
+              </button>
+              <button id="btnResetQuestions" type="button" class="icon-btn">
+                ↺ คืนค่าเริ่มต้น
+              </button>
+            </div>
+          </div>
+
+          <div id="qmResetConfirm" class="inline-confirm" style="display:none; margin-bottom:10px; justify-content:space-between;">
+            <span>ต้องการคืนค่าคลังคำถามเริ่มต้นหรือไม่? คำถามที่แก้ไขไว้จะถูกแทนที่</span>
+            <div style="display:flex; gap:6px;">
+              <button id="btnConfirmResetYes" type="button" class="arcade-btn arcade-btn-danger" style="padding:4px 10px; font-size:0.72rem;">คืนค่า</button>
+              <button id="btnConfirmResetNo" type="button" class="icon-btn" style="padding:4px 10px; font-size:0.72rem;">ยกเลิก</button>
+            </div>
+          </div>
+
+          <div id="qmList" class="qm-list"></div>
+        </div>
+
+        <!-- ADD / EDIT FORM VIEW -->
+        <form id="qmFormView" class="qm-form" style="display:none;">
+          <input type="hidden" id="qmEditId" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="qmLevel">ระดับความยาก</label>
+              <select id="qmLevel" class="form-select" required>
+                <option value="1">ด่าน 1: Anatomy – Nerve</option>
+                <option value="2">ด่าน 2: Anatomy – Nerve</option>
+                <option value="3">ด่าน 3: Function – Muscle action</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="qmTopic">หัวข้อกายวิภาค</label>
+              <input id="qmTopic" class="form-input" type="text" placeholder="เช่น Osteology, Nerve Injury" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="qmQuestion">คำถาม (ภาษาไทย)</label>
+            <textarea id="qmQuestion" class="form-textarea" rows="2" placeholder="พิมพ์โจทย์คำถามภาษาไทย..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <label class="form-label">ตัวเลือกคำตอบ (ศัพท์ภาษาอังกฤษ — ติ๊กถูกได้มากกว่า 1 ข้อ)</label>
+              <button id="btnAddOptionRow" type="button" class="icon-btn" style="padding:4px 9px; font-size:0.72rem;">+ เพิ่มตัวเลือก</button>
+            </div>
+            <div id="qmOptionsContainer" class="option-editor-list"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="qmExplanation">คำอธิบายสั้น (ภาษาไทย)</label>
+            <textarea id="qmExplanation" class="form-textarea" rows="2" placeholder="คำอธิบายสั้นๆ ที่จะแสดงหลังผู้เล่นเก็บคำตอบ..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="qmTerminology">คำศัพท์สำคัญ (คั่นด้วยจุลภาค ,)</label>
+            <input id="qmTerminology" class="form-input" type="text" placeholder="เช่น Radial Nerve, Spiral Groove, Wrist Drop" />
+          </div>
+
+          <div id="qmFormError" style="color:#fda4af; font-size:0.8rem; font-weight:600; display:none;"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+            <button id="btnCancelForm" type="button" class="arcade-btn arcade-btn-ghost">ยกเลิก</button>
+            <button type="submit" class="arcade-btn arcade-btn-primary">💾 บันทึกคำถาม</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       GAME LOGIC, DATA ARRAY, SOUND ENGINE & RENDERER (VANILLA JS)
+       ======================================================================== -->
+  <script>
+    'use strict';
+
+    /* ========================================================================
+       1. EDITABLE QUESTION BANK DATA ARRAY (คำถามภาษาไทย / คำตอบศัพท์ภาษาอังกฤษ)
+       อาจารย์สามารถแก้ไข Array นี้โดยตรง หรือกดปุ่ม "คลังคำถาม" ในเกมได้ทันที
+       ======================================================================== */
+    const DEFAULT_ANATOMY_QUESTIONS = [
+      // ---------------- LEVEL 1: Anatomy – Nerve ----------------
+      {
+        id: 'l1-1',
+        level: 1,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดผ่าน Carpal tunnel?',
+        options: ['Median nerve', 'Ulnar nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Median nerve'],
+        explanation: 'Median nerve ลอดผ่านอุโมงค์ข้อมือ (carpal tunnel) ใต้ flexor retinaculum หากถูกกดทับจะทำให้เกิดอาการชาและปวดบริเวณนิ้วโป้งถึงนิ้วนางด้านนอก',
+        terminology: ['Median Nerve', 'Carpal Tunnel', 'Flexor Retinaculum']
+      },
+      {
+        id: 'l1-2',
+        level: 1,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดผ่านหลัง Medial epicondyle?',
+        options: ['Ulnar nerve', 'Median nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Ulnar nerve'],
+        explanation: 'Ulnar nerve พาดผ่านร่องด้านหลัง medial epicondyle ของกระดูก humerus (cubital tunnel) ซึ่งเป็นจุดที่ถูกกระแทกและเกิดอาการชาซ่าได้ง่าย',
+        terminology: ['Ulnar Nerve', 'Medial Epicondyle', 'Cubital Tunnel']
+      },
+      {
+        id: 'l1-3',
+        level: 1,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อเหยียดข้อมือ?',
+        options: ['Radial nerve', 'Median nerve', 'Ulnar nerve', 'Axillary nerve', 'Long thoracic n.'],
+        correctAnswers: ['Radial nerve'],
+        explanation: 'Radial nerve เลี้ยงกล้ามเนื้อกลุ่มเหยียดข้อมือและนิ้วมือ (extensor compartment) ด้านหลังปลายแขน หากบาดเจ็บจะเกิดอาการข้อมือตก (wrist drop)',
+        terminology: ['Radial Nerve', 'Wrist Extensors', 'Posterior Compartment']
+      },
+      {
+        id: 'l1-4',
+        level: 1,
+        topic: 'Anatomy – Nerve',
+        question: 'Anterior interosseous nerve แตกแขนงจากเส้นใด?',
+        options: ['Median nerve', 'Ulnar nerve', 'Radial nerve', 'Musculocutaneous', 'Axillary nerve'],
+        correctAnswers: ['Median nerve'],
+        explanation: 'Anterior interosseous nerve (AIN) เป็นแขนงสั่งการที่แตกจาก Median nerve บริเวณปลายแขน เพื่อเลี้ยง FPL, FDP (นิ้วชี้-กลาง) และ pronator quadratus',
+        terminology: ['Anterior Interosseous N.', 'Median Nerve', 'Deep Forearm Flexors']
+      },
+      {
+        id: 'l1-5',
+        level: 1,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงผิวหนังนิ้วก้อย?',
+        options: ['Ulnar nerve', 'Median nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Ulnar nerve'],
+        explanation: 'Ulnar nerve รับความรู้สึกจากผิวหนังบริเวณนิ้วก้อยทั้งหมดและครึ่งด้านใน (ulnar side) ของนิ้วนาง ทั้งด้านฝ่ามือและหลังมือ',
+        terminology: ['Ulnar Nerve', 'Little Finger', 'Cutaneous Innervation']
+      },
+
+      // ---------------- LEVEL 2: Anatomy – Nerve ----------------
+      {
+        id: 'l2-1',
+        level: 2,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อ Pronator teres?',
+        options: ['Median nerve', 'Ulnar nerve', 'Radial nerve', 'Musculocutaneous', 'Axillary nerve'],
+        correctAnswers: ['Median nerve'],
+        explanation: 'Pronator teres ได้รับเส้นประสาทเลี้ยงจาก Median nerve ทำหน้าที่คว่ำปลายแขน (pronation) และช่วยงอข้อศอก',
+        terminology: ['Pronator Teres', 'Median Nerve', 'Forearm Pronation']
+      },
+      {
+        id: 'l2-2',
+        level: 2,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อ Flexor carpi ulnaris?',
+        options: ['Ulnar nerve', 'Median nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Ulnar nerve'],
+        explanation: 'Flexor carpi ulnaris (FCU) เลี้ยงด้วย Ulnar nerve ทำหน้าที่งอข้อมือและเบนข้อมือเข้าด้านใน (ulnar deviation)',
+        terminology: ['Flexor Carpi Ulnaris', 'Ulnar Nerve', 'Ulnar Deviation']
+      },
+      {
+        id: 'l2-3',
+        level: 2,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อ Supinator?',
+        options: ['Radial nerve', 'Median nerve', 'Ulnar nerve', 'Musculocutaneous', 'Axillary nerve'],
+        correctAnswers: ['Radial nerve'],
+        explanation: 'Supinator ได้รับเส้นประสาทเลี้ยงจากแขนง deep branch ของ Radial nerve (ก่อนเข้าสู่ posterior interosseous nerve) ทำหน้าที่หงายปลายแขน',
+        terminology: ['Supinator', 'Radial Nerve', 'Forearm Supination']
+      },
+      {
+        id: 'l2-4',
+        level: 2,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อ Thenar ส่วนใหญ่?',
+        options: ['Median nerve', 'Ulnar nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Median nerve'],
+        explanation: 'Recurrent branch ของ Median nerve เลี้ยงกล้ามเนื้อกลุ่ม thenar ส่วนใหญ่ ได้แก่ APB, Opponens pollicis และ FPB (superficial head)',
+        terminology: ['Thenar Muscles', 'Recurrent Branch', 'Median Nerve']
+      },
+      {
+        id: 'l2-5',
+        level: 2,
+        topic: 'Anatomy – Nerve',
+        question: 'เส้นประสาทใดเลี้ยงกล้ามเนื้อ Interossei?',
+        options: ['Ulnar nerve', 'Median nerve', 'Radial nerve', 'Axillary nerve', 'Musculocutaneous'],
+        correctAnswers: ['Ulnar nerve'],
+        explanation: 'Deep branch ของ Ulnar nerve เลี้ยงกล้ามเนื้อ Interossei ในมือทั้งหมด ทั้ง dorsal interossei และ palmar interossei',
+        terminology: ['Interossei', 'Deep Ulnar Branch', 'Intrinsic Hand Muscles']
+      },
+
+      // ---------------- LEVEL 3: Function – Muscle action ----------------
+      {
+        id: 'l3-1',
+        level: 3,
+        topic: 'Function – Muscle action',
+        question: 'กล้ามเนื้อใดทำหน้าที่เหยียดข้อมือและเบนไปด้านนิ้วหัวแม่มือ?',
+        options: ['ECRL', 'ECU', 'FCU', 'FCR', 'FDP'],
+        correctAnswers: ['ECRL'],
+        explanation: 'Extensor carpi radialis longus (ECRL) ทำหน้าที่เหยียดข้อมือ (extension) และเบนข้อมือไปด้านนิ้วหัวแม่มือ (radial deviation)',
+        terminology: ['ECRL', 'Wrist Extension', 'Radial Deviation']
+      },
+      {
+        id: 'l3-2',
+        level: 3,
+        topic: 'Function – Muscle action',
+        question: 'กล้ามเนื้อใดทำหน้าที่งอข้อปลายนิ้วมือ?',
+        options: ['FDP', 'FDS', 'ECRL', 'EDC', 'Lumbricals'],
+        correctAnswers: ['FDP'],
+        explanation: 'Flexor digitorum profundus (FDP) เกาะปลายที่ distal phalanx จึงเป็นกล้ามเนื้อหลักที่งอข้อปลายนิ้วมือ (DIP joint) ส่วน FDS งอที่ข้อกลางนิ้วมือ (PIP joint)',
+        terminology: ['FDP', 'DIP Flexion', 'Distal Phalanx']
+      },
+      {
+        id: 'l3-3',
+        level: 3,
+        topic: 'Function – Muscle action',
+        question: 'กล้ามเนื้อใดทำหน้าที่ Opposition ของนิ้วหัวแม่มือ?',
+        options: ['Opponens pollicis', 'Adductor pollicis', 'EPL', 'FPL', 'Dorsal interossei'],
+        correctAnswers: ['Opponens pollicis'],
+        explanation: 'Opponens pollicis เป็นกล้ามเนื้อกลุ่ม thenar ที่หมุนและดึงกระดูก 1st metacarpal เข้าด้านใน เพื่อให้ปลายนิ้วหัวแม่มือแตะกับนิ้วอื่นได้',
+        terminology: ['Opponens Pollicis', 'Thumb Opposition', 'Thenar Eminence']
+      },
+      {
+        id: 'l3-4',
+        level: 3,
+        topic: 'Function – Muscle action',
+        question: 'กล้ามเนื้อใดทำหน้าที่กางนิ้วมือ?',
+        options: ['Dorsal interossei', 'Palmar interossei', 'Lumbricals', 'FDP', 'FDS'],
+        correctAnswers: ['Dorsal interossei'],
+        explanation: 'Dorsal interossei ทำหน้าที่กางนิ้วมือออก (abduction) จากแกนกลางที่นิ้วกลาง จำง่ายด้วยหลัก "DAB" (Dorsal ABduct)',
+        terminology: ['Dorsal Interossei', 'DAB', 'Finger Abduction']
+      },
+      {
+        id: 'l3-5',
+        level: 3,
+        topic: 'Function – Muscle action',
+        question: 'กล้ามเนื้อใดทำหน้าที่หุบนิ้วมือ?',
+        options: ['Palmar interossei', 'Dorsal interossei', 'Lumbricals', 'EDC', 'Opponens pollicis'],
+        correctAnswers: ['Palmar interossei'],
+        explanation: 'Palmar interossei ทำหน้าที่หุบนิ้วมือเข้าหากัน (adduction) เข้าหาแกนกลางที่นิ้วกลาง จำง่ายด้วยหลัก "PAD" (Palmar ADduct)',
+        terminology: ['Palmar Interossei', 'PAD', 'Finger Adduction']
+      }
+    ];
+
+    /* ========================================================================
+       2. LEVEL CONFIGURATION & VERIFIED SOLVABLE MAZES (19x13)
+       Legend: '#' Wall, '.' Walkable Corridor, 'G' Ghost House,
+               'D' Ghost Door (ghosts exit upward), 'P' Player Spawn
+       Every maze is symmetric, 100% connected, has zero dead-ends,
+       and includes a classic Pac-Man warp tunnel on row 6.
+       ======================================================================== */
+    const LEVEL_META = {
+      1: {
+        name: 'Anatomy – Nerve',
+        subtitle: 'ตำแหน่งและเส้นทางเดินของเส้นประสาท',
+        timeLimit: 120,
+        ghostCount: 2,
+        ghostSpeed: 2.35,
+        playerSpeed: 4.9,
+        wallStroke: '#3b82f6',
+        wallFill: '#102454',
+        maze: [
+          '###################',
+          '#........#........#',
+          '#.##.###.#.###.##.#',
+          '#.................#',
+          '#.##.#.##D##.#.##.#',
+          '#....#.#GGG#.#....#',
+          '..##.#.#####.#.##..',
+          '#....#.......#....#',
+          '#.##.#.#####.#.##.#',
+          '#........P........#',
+          '#.##.###.#.###.##.#',
+          '#........#........#',
+          '###################'
+        ]
+      },
+      2: {
+        name: 'Anatomy – Nerve',
+        subtitle: 'เส้นประสาทเลี้ยงกล้ามเนื้อแขนและมือ',
+        timeLimit: 135,
+        ghostCount: 3,
+        ghostSpeed: 2.7,
+        playerSpeed: 5.05,
+        wallStroke: '#06b6d4',
+        wallFill: '#0b2c4a',
+        maze: [
+          '###################',
+          '#....#.......#....#',
+          '#.##.#.#####.#.##.#',
+          '#.................#',
+          '###.##.##D##.##.###',
+          '#......#GGG#......#',
+          '..####.#####.####..',
+          '#.................#',
+          '#.##.###.#.###.##.#',
+          '#........P........#',
+          '#.##.#.#####.#.##.#',
+          '#....#.......#....#',
+          '###################'
+        ]
+      },
+      3: {
+        name: 'Function – Muscle action',
+        subtitle: 'หน้าที่กล้ามเนื้อปลายแขนและมือ',
+        timeLimit: 150,
+        ghostCount: 4,
+        ghostSpeed: 3.05,
+        playerSpeed: 5.2,
+        wallStroke: '#6366f1',
+        wallFill: '#1a1b54',
+        maze: [
+          '###################',
+          '#.................#',
+          '#.##.###.#.###.##.#',
+          '#....#.......#....#',
+          '#.##.#.##D##.#.##.#',
+          '#..#...#GGG#...#..#',
+          '...#.#.#####.#.#...',
+          '#..#...........#..#',
+          '#..###.#####.###..#',
+          '#........P........#',
+          '#.#.##.#####.##.#.#',
+          '#.................#',
+          '###################'
+        ]
+      }
+    };
+
+    const COLS = 19;
+    const ROWS = 13;
+    const STORAGE_KEY = 'anatomy_pac_questions_th_v3';
+
+    /* ========================================================================
+       3. RETRO WEB AUDIO SYNTHESIZER (ZERO EXTERNAL ASSETS)
+       ======================================================================== */
+    class ArcadeSound {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.chompToggle = false;
+      }
+
+      ensureContext() {
+        if (this.muted) return null;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return this.ctx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      playTone(freq, duration, type = 'square', volume = 0.08, slideTo = null, delay = 0) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {
+          // Ignore audio errors safely
+        }
+      }
+
+      chompDot() {
+        this.chompToggle = !this.chompToggle;
+        const f1 = this.chompToggle ? 280 : 340;
+        const f2 = this.chompToggle ? 420 : 240;
+        this.playTone(f1, 0.07, 'triangle', 0.06, f2);
+      }
+
+      correctAnswer() {
+        this.playTone(523.25, 0.11, 'square', 0.09, null, 0);
+        this.playTone(659.25, 0.11, 'square', 0.09, null, 0.09);
+        this.playTone(783.99, 0.18, 'triangle', 0.11, null, 0.18);
+      }
+
+      questionCleared() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => this.playTone(n, 0.14, 'square', 0.08, null, idx * 0.08));
+      }
+
+      wrongAnswer() {
+        this.playTone(230, 0.16, 'sawtooth', 0.1, 140, 0);
+        this.playTone(165, 0.24, 'sawtooth', 0.1, 95, 0.14);
+      }
+
+      loseLife() {
+        this.playTone(440, 0.14, 'sawtooth', 0.11, 260, 0);
+        this.playTone(260, 0.18, 'sawtooth', 0.11, 130, 0.13);
+        this.playTone(130, 0.28, 'triangle', 0.11, 65, 0.29);
+      }
+
+      levelComplete() {
+        const fanfare = [
+          { f: 523.25, d: 0.12, t: 0.0 },
+          { f: 659.25, d: 0.12, t: 0.11 },
+          { f: 783.99, d: 0.12, t: 0.22 },
+          { f: 1046.5, d: 0.28, t: 0.34 },
+          { f: 783.99, d: 0.12, t: 0.62 },
+          { f: 1046.5, d: 0.36, t: 0.74 }
+        ];
+        fanfare.forEach(n => this.playTone(n.f, n.d, 'square', 0.085, null, n.t));
+      }
+
+      gameOver() {
+        const notes = [392, 349.23, 311.13, 261.63];
+        notes.forEach((n, idx) => this.playTone(n, 0.22, 'sawtooth', 0.08, n * 0.85, idx * 0.2));
+      }
+    }
+
+    const sound = new ArcadeSound();
+
+    /* ========================================================================
+       4. QUESTION BANK PERSISTENCE & MANAGEMENT
+       ======================================================================== */
+    let questionBank = [];
+
+    function loadQuestions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            questionBank = parsed;
+            return;
+          }
+        }
+      } catch (err) {
+        // Fallback to defaults if storage unavailable
+      }
+      questionBank = JSON.parse(JSON.stringify(DEFAULT_ANATOMY_QUESTIONS));
+    }
+
+    function saveQuestions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(questionBank));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function getQuestionsForLevel(levelNum) {
+      return questionBank.filter(q => Number(q.level) === Number(levelNum));
+    }
+
+    /* ========================================================================
+       5. CORE GAME STATE
+       ======================================================================== */
+    const state = {
+      status: 'menu', // 'menu' | 'questionPrompt' | 'playing' | 'explanation' | 'paused' | 'levelComplete' | 'gameOver' | 'victory'
+      selectedLevel: 1,
+      currentLevel: 1,
+      score: 0,
+      lives: 3,
+      maxLives: 3,
+      timeRemaining: 120,
+      timeUsedTotal: 0,
+      levelQuestions: [],
+      questionIndex: 0,
+      collectedCorrectForCurrentQ: new Set(),
+      totalAttempts: 0,
+      totalCorrect: 0,
+      reviewLog: [], // { question, picked, isCorrect, correctAnswers, explanation, level, topic }
+      maze: [],
+      dots: [], // small bonus arcade dots
+      answerNodes: [], // { text, isCorrect, col, row, collected, pulsePhase }
+      particles: [],
+      floatingTexts: [],
+      screenShake: 0,
+      feedbackTimeout: null,
+      player: {
+        x: 9,
+        y: 9,
+        spawnX: 9,
+        spawnY: 9,
+        dir: { x: 0, y: 0 },
+        nextDir: { x: 0, y: 0 },
+        facing: { x: 1, y: 0 },
+        mouthPhase: 0,
+        invulnTimer: 0
+      },
+      ghosts: []
+    };
+
+    const GHOST_PRESETS = [
+      { name: 'Blinky', color: '#ef4444', personality: 'chaser', homeCol: 9, homeRow: 5, releaseDelay: 0.4 },
+      { name: 'Pinky',  color: '#ec4899', personality: 'ambusher', homeCol: 8, homeRow: 5, releaseDelay: 2.6 },
+      { name: 'Inky',   color: '#06b6d4', personality: 'patrol', homeCol: 10, homeRow: 5, releaseDelay: 5.0 },
+      { name: 'Clyde',  color: '#f97316', personality: 'wander', homeCol: 9, homeRow: 5, releaseDelay: 7.5 }
+    ];
+
+    /* ========================================================================
+       6. DOM ELEMENT REFERENCES
+       ======================================================================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const arenaWrapper = document.getElementById('arenaWrapper');
+
+    const hudScore = document.getElementById('hudScore');
+    const hudTimer = document.getElementById('hudTimer');
+    const hudLives = document.getElementById('hudLives');
+    const btnMute = document.getElementById('btnMute');
+    const muteIcon = document.getElementById('muteIcon');
+
+    const qLevelBadge = document.getElementById('qLevelBadge');
+    const qTopicBadge = document.getElementById('qTopicBadge');
+    const qCounterBadge = document.getElementById('qCounterBadge');
+    const targetLabel = document.getElementById('targetLabel');
+    const targetDots = document.getElementById('targetDots');
+    const questionText = document.getElementById('questionText');
+
+    const feedbackStrip = document.getElementById('feedbackStrip');
+    const feedbackHeader = document.getElementById('feedbackHeader');
+    const feedbackExplanation = document.getElementById('feedbackExplanation');
+    const feedbackTerms = document.getElementById('feedbackTerms');
+    const btnDismissFeedback = document.getElementById('btnDismissFeedback');
+
+    const arenaOverlay = document.getElementById('arenaOverlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayDesc = document.getElementById('overlayDesc');
+    const levelSelector = document.getElementById('levelSelector');
+    const btnOverlayPrimary = document.getElementById('btnOverlayPrimary');
+    const btnOverlaySecondary = document.getElementById('btnOverlaySecondary');
+
+    const btnPause = document.getElementById('btnPause');
+    const btnRestart = document.getElementById('btnRestart');
+    const btnSummaryLog = document.getElementById('btnSummaryLog');
+
+    // Question Prompt & Explanation Pop-up Modals
+    const questionPromptModal = document.getElementById('questionPromptModal');
+    const promptModalTitle = document.getElementById('promptModalTitle');
+    const promptLevelBadge = document.getElementById('promptLevelBadge');
+    const promptTopicBadge = document.getElementById('promptTopicBadge');
+    const promptCounterBadge = document.getElementById('promptCounterBadge');
+    const promptQuestionText = document.getElementById('promptQuestionText');
+    const promptTargetNote = document.getElementById('promptTargetNote');
+    const btnPromptSelectLevel = document.getElementById('btnPromptSelectLevel');
+    const btnStartQuestionPlay = document.getElementById('btnStartQuestionPlay');
+
+    const explanationModal = document.getElementById('explanationModal');
+    const expModalTitle = document.getElementById('expModalTitle');
+    const expBonusBadge = document.getElementById('expBonusBadge');
+    const expAnswerPills = document.getElementById('expAnswerPills');
+    const expExplanationText = document.getElementById('expExplanationText');
+    const expTermsContainer = document.getElementById('expTermsContainer');
+    const expResetNote = document.getElementById('expResetNote');
+    const btnExpNextQuestion = document.getElementById('btnExpNextQuestion');
+
+    // Summary Modal
+    const summaryModal = document.getElementById('summaryModal');
+    const summaryTitle = document.getElementById('summaryTitle');
+    const summaryBanner = document.getElementById('summaryBanner');
+    const sumScore = document.getElementById('sumScore');
+    const sumAccuracy = document.getElementById('sumAccuracy');
+    const sumTime = document.getElementById('sumTime');
+    const sumLives = document.getElementById('sumLives');
+    const summaryReviewList = document.getElementById('summaryReviewList');
+    const btnCloseSummary = document.getElementById('btnCloseSummary');
+    const btnSummaryNextLevel = document.getElementById('btnSummaryNextLevel');
+    const btnPlayAgain = document.getElementById('btnPlayAgain');
+
+    // Question Manager Modal
+    const qmModal = document.getElementById('qmModal');
+    const btnQuestionManager = document.getElementById('btnQuestionManager');
+    const btnCloseQM = document.getElementById('btnCloseQM');
+    const qmListView = document.getElementById('qmListView');
+    const qmFormView = document.getElementById('qmFormView');
+    const qmList = document.getElementById('qmList');
+    const btnAddQuestion = document.getElementById('btnAddQuestion');
+    const btnResetQuestions = document.getElementById('btnResetQuestions');
+    const qmResetConfirm = document.getElementById('qmResetConfirm');
+    const btnConfirmResetYes = document.getElementById('btnConfirmResetYes');
+    const btnConfirmResetNo = document.getElementById('btnConfirmResetNo');
+    const qmEditId = document.getElementById('qmEditId');
+    const qmLevel = document.getElementById('qmLevel');
+    const qmTopic = document.getElementById('qmTopic');
+    const qmQuestion = document.getElementById('qmQuestion');
+    const qmOptionsContainer = document.getElementById('qmOptionsContainer');
+    const btnAddOptionRow = document.getElementById('btnAddOptionRow');
+    const qmExplanation = document.getElementById('qmExplanation');
+    const qmTerminology = document.getElementById('qmTerminology');
+    const qmFormError = document.getElementById('qmFormError');
+    const btnCancelForm = document.getElementById('btnCancelForm');
+
+    /* ========================================================================
+       7. MAZE HELPERS & BFS REACHABILITY VERIFICATION
+       ======================================================================== */
+    function tileAt(col, row) {
+      if (row < 0 || row >= ROWS) return '#';
+      const wrappedCol = ((col % COLS) + COLS) % COLS;
+      return state.maze[row][wrappedCol];
+    }
+
+    function isWalkableForPlayer(col, row) {
+      const t = tileAt(col, row);
+      return t !== '#' && t !== 'D' && t !== 'G';
+    }
+
+    function isWalkableForGhost(col, row, allowDoor = false) {
+      const t = tileAt(col, row);
+      if (t === '#') return false;
+      if (t === 'D') return allowDoor;
+      return true;
+    }
+
+    /**
+     * Computes all tiles reachable from (startCol, startRow) for the player using BFS.
+     * Guarantees every spawned anatomy answer pellet is 100% reachable.
+     */
+    function getReachableTiles(startCol, startRow) {
+      const visited = new Set();
+      const queue = [{ col: startCol, row: startRow, dist: 0 }];
+      const results = [];
+      visited.add(`${startCol},${startRow}`);
+
+      const dirs = [
+        { x: 1, y: 0 },
+        { x: -1, y: 0 },
+        { x: 0, y: 1 },
+        { x: 0, y: -1 }
+      ];
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        results.push(cur);
+        for (const d of dirs) {
+          const nc = ((cur.col + d.x) % COLS + COLS) % COLS;
+          const nr = cur.row + d.y;
+          const key = `${nc},${nr}`;
+          if (nr >= 0 && nr < ROWS && !visited.has(key) && isWalkableForPlayer(nc, nr)) {
+            visited.add(key);
+            queue.push({ col: nc, row: nr, dist: cur.dist + 1 });
+          }
+        }
+      }
+      return results;
+    }
+
+    /* ========================================================================
+       8. LEVEL & QUESTION INITIALIZATION
+       ======================================================================== */
+    function formatTime(seconds) {
+      const s = Math.max(0, Math.ceil(seconds));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      hudScore.textContent = state.score;
+      hudTimer.textContent = formatTime(state.timeRemaining);
+      hudTimer.classList.toggle('low', state.timeRemaining <= 20 && state.status === 'playing');
+
+      hudLives.innerHTML = '';
+      for (let i = 0; i < state.maxLives; i++) {
+        const lost = i >= state.lives;
+        hudLives.innerHTML += `
+          <svg class="life-icon ${lost ? 'lost' : ''}" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 12 L22 6 A11 11 0 1 0 22 18 Z" fill="#facc15" />
+          </svg>
+        `;
+      }
+    }
+
+    function showFeedback(type, headerText, explanationText, terms = []) {
+      if (state.feedbackTimeout) clearTimeout(state.feedbackTimeout);
+      feedbackStrip.className = `feedback-strip visible ${type}`;
+      feedbackHeader.textContent = headerText;
+      feedbackExplanation.textContent = explanationText;
+      feedbackTerms.innerHTML = '';
+      (terms || []).forEach(term => {
+        const chip = document.createElement('span');
+        chip.className = 'term-chip';
+        chip.textContent = term;
+        feedbackTerms.appendChild(chip);
+      });
+
+      state.feedbackTimeout = setTimeout(() => {
+        feedbackStrip.classList.remove('visible');
+      }, 6500);
+    }
+
+    function hideFeedback() {
+      if (state.feedbackTimeout) clearTimeout(state.feedbackTimeout);
+      feedbackStrip.classList.remove('visible');
+    }
+
+    function spawnPlayerAndGhosts(resetTimers = true) {
+      const meta = LEVEL_META[state.currentLevel];
+      // Find spawn tile 'P'
+      let px = 9, py = 9;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (state.maze[r][c] === 'P') {
+            px = c;
+            py = r;
+          }
+        }
+      }
+
+      state.player.x = px;
+      state.player.y = py;
+      state.player.spawnX = px;
+      state.player.spawnY = py;
+      state.player.dir = { x: 0, y: 0 };
+      state.player.nextDir = { x: 0, y: 0 };
+      state.player.facing = { x: 1, y: 0 };
+      state.player.invulnTimer = 2.0;
+
+      state.ghosts = [];
+      for (let i = 0; i < meta.ghostCount; i++) {
+        const preset = GHOST_PRESETS[i % GHOST_PRESETS.length];
+        state.ghosts.push({
+          name: preset.name,
+          color: preset.color,
+          personality: preset.personality,
+          x: preset.homeCol,
+          y: preset.homeRow,
+          dir: { x: 0, y: -1 },
+          inHouse: true,
+          releaseTimer: resetTimers ? preset.releaseDelay : Math.min(preset.releaseDelay, 1.8),
+          speed: meta.ghostSpeed + i * 0.05
+        });
+      }
+    }
+    function updateLevelSwitcherUI(levelNum) {
+      document.querySelectorAll('.level-switch-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.switchLevel) === Number(levelNum));
+      });
+      document.querySelectorAll('.level-card-btn').forEach(btn => {
+        btn.classList.toggle('selected', Number(btn.dataset.level) === Number(levelNum));
+      });
+    }
+
+    function openQuestionPromptModal() {
+      const q = state.levelQuestions[state.questionIndex];
+      if (!q) {
+        completeLevel();
+        return;
+      }
+      const meta = LEVEL_META[state.currentLevel];
+      const needed = q.correctAnswers.length;
+
+      state.status = 'questionPrompt';
+      setOverlayVisible(false);
+      explanationModal.classList.remove('open');
+
+      promptModalTitle.textContent = `โจทย์ข้อที่ ${state.questionIndex + 1}`;
+      promptLevelBadge.textContent = `ด่าน ${state.currentLevel}: ${meta.name}`;
+      promptTopicBadge.textContent = q.topic || 'Anatomy';
+      promptCounterBadge.textContent = `ข้อ ${state.questionIndex + 1} / ${state.levelQuestions.length}`;
+      promptQuestionText.textContent = q.question;
+      promptTargetNote.textContent = needed > 1
+        ? `🎯 ต้องเก็บคำตอบที่ถูกต้องทั้งหมด ${needed} คำตอบ (+10 คะแนน)`
+        : '🎯 เก็บคำตอบที่ถูกต้อง 1 คำตอบ (+10 คะแนน)';
+      btnStartQuestionPlay.textContent = '▶ เริ่มเกม';
+      updateLevelSwitcherUI(state.currentLevel);
+
+      render();
+      questionPromptModal.classList.add('open');
+    }
+
+    function beginPlayingCurrentQuestion() {
+      questionPromptModal.classList.remove('open');
+      state.status = 'playing';
+      btnPause.textContent = '⏸ พักเกม';
+      sound.ensureContext();
+      updateHUD();
+    }
+
+    function openExplanationModal(completedQ) {
+      state.status = 'explanation';
+      hideFeedback();
+
+      const hasMoreQuestions = state.questionIndex + 1 < state.levelQuestions.length;
+      const pointsEarned = 10;
+
+      expModalTitle.textContent = '✓ ตอบถูกต้อง!';
+      expBonusBadge.textContent = `+${pointsEarned} คะแนน`;
+
+      expAnswerPills.innerHTML = '';
+      completedQ.correctAnswers.forEach(ans => {
+        const pill = document.createElement('span');
+        pill.className = 'popup-answer-pill';
+        pill.textContent = `✓ ${ans}`;
+        expAnswerPills.appendChild(pill);
+      });
+
+      expExplanationText.textContent = completedQ.explanation;
+      expTermsContainer.innerHTML = '';
+      (completedQ.terminology || []).forEach(term => {
+        const chip = document.createElement('span');
+        chip.className = 'term-chip';
+        chip.textContent = term;
+        expTermsContainer.appendChild(chip);
+      });
+
+      if (hasMoreQuestions) {
+        expResetNote.style.display = 'flex';
+        btnExpNextQuestion.textContent = '↺ รีเซ็ตเกม & ไปข้อถัดไป';
+      } else {
+        expResetNote.style.display = 'none';
+        btnExpNextQuestion.textContent = '🏆 สรุปผลด่านนี้';
+      }
+
+      explanationModal.classList.add('open');
+    }
+
+    function proceedAfterExplanation() {
+      explanationModal.classList.remove('open');
+      state.questionIndex++;
+
+      if (state.questionIndex >= state.levelQuestions.length) {
+        completeLevel();
+        return;
+      }
+
+      // รีเซ็ตตำแหน่งเกมใหม่ทั้งหมด (ตัวละคร ผี จุด และเอฟเฟกต์) ก่อนขึ้นโจทย์ข้อถัดไป
+      state.particles = [];
+      state.floatingTexts = [];
+      hideFeedback();
+      populateBackgroundDots();
+      spawnPlayerAndGhosts(true);
+      loadCurrentQuestion();
+      updateHUD();
+      openQuestionPromptModal();
+    }
+
+    function populateBackgroundDots() {
+      state.dots = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (state.maze[r][c] === '.') {
+            state.dots.push({ col: c, row: r, eaten: false });
+          }
+        }
+      }
+    }
+
+    /**
+     * Scatters the current question's answer options on guaranteed-reachable tiles,
+     * spaced well apart so floating text badges never collide or clip.
+     */
+    function loadCurrentQuestion() {
+      const q = state.levelQuestions[state.questionIndex];
+      if (!q) {
+        completeLevel();
+        return;
+      }
+
+      const meta = LEVEL_META[state.currentLevel];
+      state.collectedCorrectForCurrentQ = new Set();
+
+      qLevelBadge.textContent = `ด่าน ${state.currentLevel}: ${meta.name}`;
+      qTopicBadge.textContent = q.topic || 'Anatomy';
+      qCounterBadge.textContent = `ข้อ ${state.questionIndex + 1} / ${state.levelQuestions.length}`;
+      questionText.textContent = q.question;
+      renderTargetTracker(q);
+
+      // Find all player-reachable tiles using BFS so every answer is 100% collectible
+      const reachable = getReachableTiles(state.player.spawnX, state.player.spawnY);
+      let candidates = reachable.filter(t => {
+        const notAtSpawn = t.dist >= 3;
+        const notEdgeTunnel = t.col >= 1 && t.col <= COLS - 2;
+        const notGhostDoorExit = !(t.row === 3 && t.col >= 8 && t.col <= 10);
+        return notAtSpawn && notEdgeTunnel && notGhostDoorExit;
+      });
+
+      if (candidates.length < q.options.length) {
+        candidates = reachable.filter(t => t.dist >= 2);
+      }
+
+      // Shuffle candidates for variety across runs
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+
+      // Greedy max-min spacing selection so English answer pills stay legible on mobile screens
+      const chosen = [];
+      const shuffledOptions = [...q.options];
+      for (let i = shuffledOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledOptions[i], shuffledOptions[j]] = [shuffledOptions[j], shuffledOptions[i]];
+      }
+
+      for (let i = 0; i < shuffledOptions.length && candidates.length > 0; i++) {
+        let bestIdx = 0;
+        let bestScore = -1;
+
+        for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+          const cand = candidates[cIdx];
+          if (chosen.length === 0) {
+            // Start near a corner/outer corridor to maximize total spread
+            const edgeBias = Math.abs(cand.col - COLS / 2) + Math.abs(cand.row - ROWS / 2);
+            if (edgeBias > bestScore) {
+              bestScore = edgeBias;
+              bestIdx = cIdx;
+            }
+          } else {
+            let minDist = Infinity;
+            for (const picked of chosen) {
+              const dx = (cand.col - picked.col) * 1.1;
+              const dy = (cand.row - picked.row) * 1.55;
+              const d = Math.hypot(dx, dy);
+              if (d < minDist) minDist = d;
+            }
+            if (minDist > bestScore) {
+              bestScore = minDist;
+              bestIdx = cIdx;
+            }
+          }
+        }
+
+        const selectedTile = candidates.splice(bestIdx, 1)[0];
+        chosen.push(selectedTile);
+      }
+
+      const correctSet = new Set(q.correctAnswers.map(a => a.trim().toLowerCase()));
+      state.answerNodes = shuffledOptions.map((optText, idx) => {
+        const tile = chosen[idx] || reachable[Math.min(idx + 3, reachable.length - 1)];
+        return {
+          text: optText,
+          isCorrect: correctSet.has(optText.trim().toLowerCase()),
+          col: tile.col,
+          row: tile.row,
+          collected: false,
+          pulsePhase: idx * 1.1
+        };
+      });
+    }
+
+    function renderTargetTracker(q) {
+      const needed = q.correctAnswers.length;
+      const done = state.collectedCorrectForCurrentQ.size;
+      targetLabel.textContent = needed > 1
+        ? `เก็บ ${needed} คำตอบ (${done}/${needed}):`
+        : `เก็บคำตอบ (${done}/1):`;
+      targetDots.innerHTML = '';
+      for (let i = 0; i < needed; i++) {
+        const dot = document.createElement('span');
+        dot.className = `target-dot ${i < done ? 'done' : ''}`;
+        targetDots.appendChild(dot);
+      }
+    }
+
+    function startLevel(levelNum, resetRunStats = false) {
+      questionPromptModal.classList.remove('open');
+      explanationModal.classList.remove('open');
+      summaryModal.classList.remove('open');
+
+      state.currentLevel = levelNum;
+      state.selectedLevel = levelNum;
+      updateLevelSwitcherUI(levelNum);
+
+      const meta = LEVEL_META[levelNum];
+      state.maze = meta.maze.map(row => row.split(''));
+
+      let qList = getQuestionsForLevel(levelNum);
+      if (qList.length === 0) {
+        // Fallback if teacher deleted all questions in a level
+        qList = DEFAULT_ANATOMY_QUESTIONS.filter(q => q.level === levelNum);
+      }
+      state.levelQuestions = JSON.parse(JSON.stringify(qList));
+      state.questionIndex = 0;
+      state.timeRemaining = meta.timeLimit;
+      state.particles = [];
+      state.floatingTexts = [];
+
+      if (resetRunStats) {
+        state.score = 0;
+        state.lives = state.maxLives;
+        state.timeUsedTotal = 0;
+        state.totalAttempts = 0;
+        state.totalCorrect = 0;
+        state.reviewLog = [];
+      } else {
+        // Refresh at least 1 bonus life (capped at maxLives) when advancing to next level
+        state.lives = Math.min(state.maxLives, state.lives + 1);
+      }
+
+      populateBackgroundDots();
+      spawnPlayerAndGhosts(true);
+      loadCurrentQuestion();
+      hideFeedback();
+      updateHUD();
+      btnPause.textContent = '⏸ พักเกม';
+      sound.ensureContext();
+
+      // แสดง Pop-up โจทย์คำถามก่อนให้ผู้เล่นกดเริ่มเกม
+      openQuestionPromptModal();
+    }
+
+    function completeLevel() {
+      sound.levelComplete();
+      updateHUD();
+
+      if (state.currentLevel < 3) {
+        state.status = 'levelComplete';
+        openSummaryModal(
+          'levelComplete',
+          `🎉 ผ่านด่าน ${state.currentLevel}: ${LEVEL_META[state.currentLevel].name} แล้ว! คะแนนสะสม ${state.score} คะแนน`
+        );
+      } else {
+        state.status = 'victory';
+        openSummaryModal(
+          'victory',
+          `🏆 ยอดเยี่ยมมาก! คุณพิชิตครบทั้ง 3 ด่านของ ANATOMY PAC คะแนนรวม ${state.score} คะแนน`
+        );
+      }
+    }
+
+    function triggerGameOver(reasonText) {
+      state.status = 'gameOver';
+      questionPromptModal.classList.remove('open');
+      explanationModal.classList.remove('open');
+      sound.gameOver();
+      updateHUD();
+      openSummaryModal('gameOver', reasonText);
+    }
+
+    /* ========================================================================
+       9. OVERLAYS & PAUSE / LEVEL MENU HELPERS
+       ======================================================================== */
+    function setOverlayVisible(visible) {
+      arenaOverlay.classList.toggle('hidden', !visible);
+    }
+
+    function showMenuOverlay() {
+      questionPromptModal.classList.remove('open');
+      explanationModal.classList.remove('open');
+      summaryModal.classList.remove('open');
+
+      state.status = 'menu';
+      overlayTitle.textContent = 'ANATOMY PAC';
+      overlayDesc.innerHTML = 'อ่านโจทย์ภาษาไทย แล้วบังคับตัวละครไปเก็บ <strong>คำตอบศัพท์กายวิภาคภาษาอังกฤษที่ถูกต้อง</strong> พร้อมหลบผีในเขาวงกต!';
+      levelSelector.style.display = 'grid';
+      btnOverlayPrimary.textContent = '▶ เริ่มเกม';
+      btnOverlaySecondary.style.display = 'none';
+      updateLevelSwitcherUI(state.selectedLevel);
+      setOverlayVisible(true);
+      render();
+    }
+
+    function togglePause() {
+      if (state.status === 'playing') {
+        state.status = 'paused';
+        btnPause.textContent = '▶ เล่นต่อ';
+        overlayTitle.textContent = 'พักเกมชั่วคราว';
+        overlayDesc.textContent = 'กด "เล่นต่อ" หรือปุ่ม Space / P เพื่อกลับเข้าสู่เขาวงกต';
+        levelSelector.style.display = 'none';
+        btnOverlayPrimary.textContent = '▶ เล่นต่อ';
+        btnOverlaySecondary.textContent = '↺ เริ่มด่านนี้ใหม่';
+        btnOverlaySecondary.style.display = 'inline-flex';
+        setOverlayVisible(true);
+      } else if (state.status === 'paused') {
+        state.status = 'playing';
+        btnPause.textContent = '⏸ พักเกม';
+        setOverlayVisible(false);
+        sound.ensureContext();
+      }
+    }
+
+    /* ========================================================================
+       10. VISUAL EFFECTS (PARTICLES & FLOATING TEXT)
+       ======================================================================== */
+    function spawnBurst(gridX, gridY, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 1.4 + Math.random() * 3.2;
+        state.particles.push({
+          x: gridX,
+          y: gridY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.45 + Math.random() * 0.3,
+          maxLife: 0.75,
+          color,
+          size: 2.5 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function spawnFloatingText(gridX, gridY, text, color) {
+      state.floatingTexts.push({
+        x: gridX,
+        y: gridY,
+        text,
+        color,
+        life: 1.05,
+        maxLife: 1.05
+      });
+    }
+
+    /* ========================================================================
+       11. MOVEMENT, COLLISION & GHOST AI SIMULATION
+       ======================================================================== */
+    function queueDirection(dx, dy) {
+      state.player.nextDir = { x: dx, y: dy };
+      if (navigator.vibrate) {
+        try { navigator.vibrate(8); } catch (err) { /* ignore */ }
+      }
+    }
+
+    function updatePlayer(dt) {
+      const p = state.player;
+      const speed = LEVEL_META[state.currentLevel].playerSpeed;
+
+      if (p.invulnTimer > 0) {
+        p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+      }
+
+      // Allow instant 180-degree reversal mid-corridor for snappy Pac-Man feel
+      if (
+        (p.nextDir.x !== 0 || p.nextDir.y !== 0) &&
+        p.nextDir.x === -p.dir.x &&
+        p.nextDir.y === -p.dir.y
+      ) {
+        p.dir = { ...p.nextDir };
+        p.facing = { ...p.dir };
+      }
+
+      const centerCol = Math.round(p.x);
+      const centerRow = Math.round(p.y);
+      const distToCenter = Math.hypot(p.x - centerCol, p.y - centerRow);
+
+      // Corner turn buffering when close to a tile center
+      if ((p.nextDir.x !== 0 || p.nextDir.y !== 0) && distToCenter < 0.24) {
+        const targetCol = centerCol + p.nextDir.x;
+        const targetRow = centerRow + p.nextDir.y;
+        if (isWalkableForPlayer(targetCol, targetRow)) {
+          if (p.nextDir.x !== p.dir.x || p.nextDir.y !== p.dir.y) {
+            p.x = centerCol;
+            p.y = centerRow;
+          }
+          p.dir = { ...p.nextDir };
+          p.facing = { ...p.dir };
+        }
+      }
+
+      // Move in current direction if path ahead is clear
+      if (p.dir.x !== 0 || p.dir.y !== 0) {
+        const step = speed * dt;
+        const nextX = p.x + p.dir.x * step;
+        const nextY = p.y + p.dir.y * step;
+
+        const aheadCol = Math.round(p.x) + p.dir.x;
+        const aheadRow = Math.round(p.y) + p.dir.y;
+
+        if (!isWalkableForPlayer(aheadCol, aheadRow)) {
+          // Stop cleanly at center of current tile before hitting wall
+          const goingPastCenter =
+            (p.dir.x > 0 && nextX >= centerCol) ||
+            (p.dir.x < 0 && nextX <= centerCol) ||
+            (p.dir.y > 0 && nextY >= centerRow) ||
+            (p.dir.y < 0 && nextY <= centerRow);
+
+          if (goingPastCenter) {
+            p.x = centerCol;
+            p.y = centerRow;
+            p.dir = { x: 0, y: 0 };
+          } else {
+            p.x = nextX;
+            p.y = nextY;
+          }
+        } else {
+          // Keep aligned cleanly along corridor center on perpendicular axis
+          if (p.dir.x !== 0) p.y += (centerRow - p.y) * Math.min(1, dt * 18);
+          if (p.dir.y !== 0) p.x += (centerCol - p.x) * Math.min(1, dt * 18);
+          p.x = nextX;
+          p.y = nextY;
+        }
+
+        // Classic Pac-Man side warp tunnel wrap-around
+        if (p.x < -0.45) p.x = COLS - 0.55;
+        if (p.x > COLS - 0.55) p.x = -0.45;
+
+        p.mouthPhase += dt * 15;
+      }
+
+      // Collect small arcade dots for classic Pac-Man feel (score comes strictly from answering questions: +10 per question)
+      for (const dot of state.dots) {
+        if (!dot.eaten && Math.hypot(p.x - dot.col, p.y - dot.row) < 0.42) {
+          dot.eaten = true;
+          sound.chompDot();
+        }
+      }
+    }
+
+    /**
+     * Checks collisions between player and anatomy answer orbs.
+     * Completing all correct answers for a question awards +10 points
+     * and opens the knowledge explanation pop-up.
+     */
+    function checkAnswerCollisions() {
+      const q = state.levelQuestions[state.questionIndex];
+      if (!q) return;
+
+      const p = state.player;
+      for (const node of state.answerNodes) {
+        if (node.collected) continue;
+
+        if (Math.hypot(p.x - node.col, p.y - node.row) < 0.56) {
+          node.collected = true;
+          state.totalAttempts++;
+
+          if (node.isCorrect) {
+            state.totalCorrect++;
+            state.collectedCorrectForCurrentQ.add(node.text);
+            spawnBurst(node.col, node.row, '#10b981', 18);
+            renderTargetTracker(q);
+
+            state.reviewLog.push({
+              question: q.question,
+              picked: node.text,
+              isCorrect: true,
+              correctAnswers: q.correctAnswers,
+              explanation: q.explanation,
+              level: state.currentLevel,
+              topic: q.topic
+            });
+
+            if (state.collectedCorrectForCurrentQ.size >= q.correctAnswers.length) {
+              // Award strictly +10 points per completed question
+              state.score += 10;
+              updateHUD();
+              sound.questionCleared();
+              spawnFloatingText(node.col, node.row - 0.35, '+10 คะแนน!', '#facc15');
+              openExplanationModal(q);
+              return;
+            } else {
+              const remaining = q.correctAnswers.length - state.collectedCorrectForCurrentQ.size;
+              sound.correctAnswer();
+              spawnFloatingText(
+                node.col,
+                node.row - 0.35,
+                `✓ ${state.collectedCorrectForCurrentQ.size}/${q.correctAnswers.length}`,
+                '#34d399'
+              );
+              showFeedback(
+                'correct',
+                `✓ ถูกต้อง! (${node.text})`,
+                `เก็บครบ ${state.collectedCorrectForCurrentQ.size}/${q.correctAnswers.length} คำตอบแล้ว เหลืออีก ${remaining} คำตอบ`,
+                q.terminology
+              );
+            }
+          } else {
+            sound.wrongAnswer();
+            state.lives = Math.max(0, state.lives - 1);
+            state.screenShake = 0.32;
+            spawnBurst(node.col, node.row, '#f43f5e', 18);
+            spawnFloatingText(node.col, node.row - 0.35, '✕ ผิด! -1 ชีวิต', '#fb7185');
+
+            state.reviewLog.push({
+              question: q.question,
+              picked: node.text,
+              isCorrect: false,
+              correctAnswers: q.correctAnswers,
+              explanation: q.explanation,
+              level: state.currentLevel,
+              topic: q.topic
+            });
+
+            showFeedback('incorrect', `✕ ไม่ถูกต้อง (${node.text})`, q.explanation, q.terminology);
+            updateHUD();
+
+            if (navigator.vibrate) {
+              try { navigator.vibrate([70, 40, 70]); } catch (err) { /* ignore */ }
+            }
+
+            if (state.lives <= 0) {
+              triggerGameOver('ชีวิตหมดแล้ว! ทบทวนคำอธิบายด้านล่างแล้วลองเล่นอีกครั้งนะ');
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    /**
+     * Picks the next direction for a roaming ghost at a tile center,
+     * avoiding immediate reversals unless trapped.
+     */
+    function pickGhostDirection(ghost) {
+      const col = Math.round(ghost.x);
+      const row = Math.round(ghost.y);
+      const p = state.player;
+
+      const dirs = [
+        { x: 1, y: 0 },
+        { x: -1, y: 0 },
+        { x: 0, y: 1 },
+        { x: 0, y: -1 }
+      ];
+
+      const valid = dirs.filter(d => {
+        const nc = ((col + d.x) % COLS + COLS) % COLS;
+        const nr = row + d.y;
+        return isWalkableForGhost(nc, nr, false) && tileAt(nc, nr) !== 'G';
+      });
+
+      if (valid.length === 0) return ghost.dir;
+
+      const nonReverse = valid.filter(d => !(d.x === -ghost.dir.x && d.y === -ghost.dir.y));
+      const pool = nonReverse.length > 0 ? nonReverse : valid;
+
+      let targetX = p.x;
+      let targetY = p.y;
+
+      if (ghost.personality === 'ambusher') {
+        targetX = p.x + p.facing.x * 2.5;
+        targetY = p.y + p.facing.y * 2.5;
+      } else if (ghost.personality === 'patrol') {
+        const distToPlayer = Math.hypot(p.x - ghost.x, p.y - ghost.y);
+        if (distToPlayer < 4.5) {
+          targetX = 1;
+          targetY = 1;
+        }
+      } else if (ghost.personality === 'wander') {
+        if (Math.random() < 0.45) {
+          return pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+
+      let bestDir = pool[0];
+      let bestDist = Infinity;
+
+      for (const d of pool) {
+        const nx = col + d.x;
+        const ny = row + d.y;
+        const dist = Math.hypot(targetX - nx, targetY - ny) + Math.random() * 0.45;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestDir = d;
+        }
+      }
+
+      return bestDir;
+    }
+
+    function updateGhosts(dt) {
+      const now = performance.now() / 1000;
+
+      for (const g of state.ghosts) {
+        if (g.inHouse) {
+          if (g.releaseTimer > 0) {
+            g.releaseTimer -= dt;
+            // Gentle idle hover inside ghost house
+            g.y = 5 + Math.sin(now * 4 + g.homeCol) * 0.14;
+            continue;
+          }
+
+          // Align horizontally to door column (9) then exit upward through door 'D'
+          if (Math.abs(g.x - 9) > 0.08) {
+            g.x += Math.sign(9 - g.x) * Math.min(Math.abs(9 - g.x), g.speed * dt);
+            g.dir = { x: Math.sign(9 - g.x), y: 0 };
+          } else {
+            g.x = 9;
+            g.y -= g.speed * dt;
+            g.dir = { x: 0, y: -1 };
+            if (g.y <= 3.04) {
+              g.y = 3;
+              g.inHouse = false;
+              g.dir = Math.random() < 0.5 ? { x: -1, y: 0 } : { x: 1, y: 0 };
+            }
+          }
+          continue;
+        }
+
+        const prevCol = Math.round(g.x);
+        const prevRow = Math.round(g.y);
+        const nextX = g.x + g.dir.x * g.speed * dt;
+        const nextY = g.y + g.dir.y * g.speed * dt;
+
+        // Trigger intersection decision right as ghost crosses a tile center
+        const crossedCenter =
+          (g.dir.x > 0 && g.x < prevCol && nextX >= prevCol) ||
+          (g.dir.x < 0 && g.x > prevCol && nextX <= prevCol) ||
+          (g.dir.y > 0 && g.y < prevRow && nextY >= prevRow) ||
+          (g.dir.y < 0 && g.y > prevRow && nextY <= prevRow);
+
+        const aheadCol = prevCol + g.dir.x;
+        const aheadRow = prevRow + g.dir.y;
+        const blockedAhead = !isWalkableForGhost(aheadCol, aheadRow, false) || tileAt(aheadCol, aheadRow) === 'G';
+
+        if (crossedCenter || (blockedAhead && Math.hypot(g.x - prevCol, g.y - prevRow) < 0.16)) {
+          g.x = prevCol;
+          g.y = prevRow;
+          g.dir = pickGhostDirection(g);
+        } else {
+          if (g.dir.x !== 0) g.y += (prevRow - g.y) * Math.min(1, dt * 16);
+          if (g.dir.y !== 0) g.x += (prevCol - g.x) * Math.min(1, dt * 16);
+          g.x = nextX;
+          g.y = nextY;
+        }
+
+        // Wrap through side warp tunnels
+        if (g.x < -0.45) g.x = COLS - 0.55;
+        if (g.x > COLS - 0.55) g.x = -0.45;
+      }
+    }
+
+    function checkGhostCollisions() {
+      const p = state.player;
+      if (p.invulnTimer > 0) return;
+
+      for (const g of state.ghosts) {
+        if (g.inHouse) continue;
+        if (Math.hypot(p.x - g.x, p.y - g.y) < 0.62) {
+          sound.loseLife();
+          state.lives = Math.max(0, state.lives - 1);
+          state.screenShake = 0.42;
+          spawnBurst(p.x, p.y, '#facc15', 22);
+          spawnFloatingText(p.x, p.y - 0.4, 'ชนผี! -1 ชีวิต', '#fb7185');
+          updateHUD();
+
+          if (navigator.vibrate) {
+            try { navigator.vibrate([120, 50, 120]); } catch (err) { /* ignore */ }
+          }
+
+          if (state.lives <= 0) {
+            triggerGameOver('ถูกผีจับจนชีวิตหมดแล้ว! ลองใหม่อีกครั้งนะ');
+            return;
+          }
+
+          spawnPlayerAndGhosts(false);
+          showFeedback('info', '⚠ ถูกผีชน!', 'เสีย 1 ชีวิต — ตัวละครกลับจุดเริ่มต้นพร้อมเกราะป้องกันชั่วคราว', []);
+          return;
+        }
+      }
+    }
+
+    function updateParticlesAndTexts(dt) {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= dt * 1.15;
+        ft.life -= dt;
+        if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+      }
+
+      if (state.screenShake > 0) {
+        state.screenShake = Math.max(0, state.screenShake - dt);
+      }
+    }
+
+    let lastDisplayedSecond = -1;
+
+    function update(dt) {
+      if (state.status !== 'playing') {
+        updateParticlesAndTexts(dt);
+        return;
+      }
+
+      state.timeRemaining -= dt;
+      state.timeUsedTotal += dt;
+
+      const curSec = Math.max(0, Math.ceil(state.timeRemaining));
+      if (curSec !== lastDisplayedSecond) {
+        lastDisplayedSecond = curSec;
+        hudTimer.textContent = formatTime(state.timeRemaining);
+        hudTimer.classList.toggle('low', state.timeRemaining <= 20);
+      }
+
+      if (state.timeRemaining <= 0) {
+        state.timeRemaining = 0;
+        updateHUD();
+        triggerGameOver('หมดเวลาแล้ว! ลองจัดสรรเวลาและเล่นใหม่อีกครั้งนะ');
+        return;
+      }
+
+      updatePlayer(dt);
+      checkAnswerCollisions();
+      if (state.status !== 'playing') return;
+
+      updateGhosts(dt);
+      checkGhostCollisions();
+      updateParticlesAndTexts(dt);
+    }
+
+    /* ========================================================================
+       12. HIGH-DPI RESPONSIVE CANVAS RENDERER
+       ======================================================================== */
+    let canvasCssW = 760;
+    let canvasCssH = 520;
+
+    function resizeCanvas() {
+      const rect = arenaWrapper.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasCssW = rect.width;
+      canvasCssH = rect.height;
+      canvas.width = Math.round(canvasCssW * dpr);
+      canvas.height = Math.round(canvasCssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function drawMaze(tileW, tileH, meta) {
+      const pad = Math.max(1.2, Math.min(tileW, tileH) * 0.08);
+      const radius = Math.max(3, Math.min(tileW, tileH) * 0.22);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const t = state.maze[r][c];
+          const x = c * tileW;
+          const y = r * tileH;
+
+          if (t === '#') {
+            drawRoundedRect(x + pad, y + pad, tileW - pad * 2, tileH - pad * 2, radius);
+            ctx.fillStyle = meta.wallFill;
+            ctx.fill();
+            ctx.strokeStyle = meta.wallStroke;
+            ctx.lineWidth = Math.max(1.2, tileW * 0.045);
+            ctx.stroke();
+          } else if (t === 'D') {
+            ctx.save();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = Math.max(3, tileH * 0.14);
+            ctx.shadowColor = '#22d3ee';
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y + tileH / 2);
+            ctx.lineTo(x + tileW - 2, y + tileH / 2);
+            ctx.stroke();
+            ctx.restore();
+          } else if (t === 'G') {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.fillRect(x, y, tileW, tileH);
+          }
+        }
+      }
+    }
+
+    function drawDots(tileW, tileH) {
+      const r = Math.max(1.6, Math.min(tileW, tileH) * 0.085);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.55)';
+      for (const dot of state.dots) {
+        if (dot.eaten) continue;
+        ctx.beginPath();
+        ctx.arc((dot.col + 0.5) * tileW, (dot.row + 0.5) * tileH, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /**
+     * Draws answer orbs plus high-contrast English anatomy pill badges,
+     * applying edge clamping and overlap relaxation so labels stay readable on mobile.
+     */
+    function drawAnswerNodes(tileW, tileH, timeSec) {
+      const fontSize = Math.max(9, Math.min(13, Math.round(tileW * 0.25)));
+      ctx.font = `700 ${fontSize}px 'Inter', 'Noto Sans Thai', sans-serif`;
+
+      const badges = [];
+      const padX = Math.max(5, fontSize * 0.55);
+      const bh = Math.round(fontSize + 7);
+      const orbBaseR = Math.max(5.5, Math.min(tileW, tileH) * 0.22);
+
+      for (const node of state.answerNodes) {
+        if (node.collected) continue;
+
+        const ox = (node.col + 0.5) * tileW;
+        const oy = (node.row + 0.5) * tileH;
+        const pulse = Math.sin(timeSec * 4.5 + node.pulsePhase) * 0.5 + 0.5;
+        const orbR = orbBaseR + pulse * 1.8;
+
+        // Glowing collectible orb (same color for right/wrong answers so player reads anatomy!)
+        ctx.save();
+        ctx.shadowColor = '#22d3ee';
+        ctx.shadowBlur = 10 + pulse * 6;
+        ctx.beginPath();
+        ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(ox - orbR * 0.3, oy - orbR * 0.3, 1, ox, oy, orbR);
+        grad.addColorStop(0, '#ecfeff');
+        grad.addColorStop(0.55, '#22d3ee');
+        grad.addColorStop(1, '#0284c7');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+
+        const tw = ctx.measureText(node.text).width;
+        const bw = tw + padX * 2;
+        const preferAbove = node.row >= 2;
+        const idealY = preferAbove ? oy - orbBaseR - bh - 5 : oy + orbBaseR + 5;
+
+        badges.push({
+          text: node.text,
+          ox,
+          oy,
+          bx: Math.max(4, Math.min(canvasCssW - bw - 4, ox - bw / 2)),
+          by: Math.max(4, Math.min(canvasCssH - bh - 4, idealY)),
+          bw,
+          bh
+        });
+      }
+
+      // Simple relaxation passes to prevent overlapping English labels on narrow phone viewports
+      for (let iter = 0; iter < 4; iter++) {
+        for (let i = 0; i < badges.length; i++) {
+          for (let j = i + 1; j < badges.length; j++) {
+            const a = badges[i];
+            const b = badges[j];
+            const overlapX = Math.min(a.bx + a.bw, b.bx + b.bw) - Math.max(a.bx, b.bx) + 3;
+            const overlapY = Math.min(a.by + a.bh, b.by + b.bh) - Math.max(a.by, b.by) + 2;
+            if (overlapX > 0 && overlapY > 0) {
+              const pushY = overlapY * 0.55;
+              if (a.by <= b.by) {
+                a.by -= pushY;
+                b.by += pushY;
+              } else {
+                a.by += pushY;
+                b.by -= pushY;
+              }
+              a.by = Math.max(3, Math.min(canvasCssH - a.bh - 3, a.by));
+              b.by = Math.max(3, Math.min(canvasCssH - b.bh - 3, b.by));
+            }
+          }
+        }
+      }
+
+      // Draw connecting stems and pill labels on top of orbs
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const b of badges) {
+        const cx = b.bx + b.bw / 2;
+        const cy = b.by + b.bh / 2;
+
+        ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(b.ox, b.oy);
+        ctx.lineTo(cx, b.oy < cy ? b.by : b.by + b.bh);
+        ctx.stroke();
+
+        drawRoundedRect(b.bx, b.by, b.bw, b.bh, b.bh / 2);
+        ctx.fillStyle = 'rgba(4, 10, 26, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(b.text, cx, cy + 0.5);
+      }
+    }
+
+    function drawPlayer(tileW, tileH) {
+      const p = state.player;
+      if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 12) % 2 === 0) {
+        return;
+      }
+
+      const cx = (p.x + 0.5) * tileW;
+      const cy = (p.y + 0.5) * tileH;
+      const r = Math.min(tileW, tileH) * 0.41;
+
+      const angle = Math.atan2(p.facing.y, p.facing.x);
+      const isMoving = p.dir.x !== 0 || p.dir.y !== 0;
+      const mouthAngle = isMoving ? (Math.sin(p.mouthPhase) * 0.5 + 0.5) * 0.62 + 0.06 : 0.22;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.shadowColor = 'rgba(250, 204, 21, 0.65)';
+      ctx.shadowBlur = 12;
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, r, mouthAngle, Math.PI * 2 - mouthAngle);
+      ctx.closePath();
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Cute arcade eye oriented perpendicular to facing direction
+      ctx.shadowBlur = 0;
+      const eyeY = Math.cos(angle) < -0.1 ? r * 0.42 : -r * 0.42;
+      ctx.fillStyle = '#091228';
+      ctx.beginPath();
+      ctx.arc(r * 0.14, eyeY, Math.max(1.8, r * 0.14), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawGhosts(tileW, tileH, timeSec) {
+      for (const g of state.ghosts) {
+        const cx = (g.x + 0.5) * tileW;
+        const cy = (g.y + 0.5) * tileH;
+        const r = Math.min(tileW, tileH) * 0.39;
+        const wave = Math.sin(timeSec * 12 + g.homeCol) * (r * 0.12);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.shadowColor = g.color;
+        ctx.shadowBlur = 10;
+
+        // Ghost dome and wavy skirt
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.1, r, Math.PI, 0, false);
+        ctx.lineTo(r, r * 0.85);
+        ctx.quadraticCurveTo(r * 0.66, r * 0.55 + wave, r * 0.33, r * 0.85);
+        ctx.quadraticCurveTo(0, r * 0.55 - wave, -r * 0.33, r * 0.85);
+        ctx.quadraticCurveTo(-r * 0.66, r * 0.55 + wave, -r, r * 0.85);
+        ctx.closePath();
+        ctx.fillStyle = g.color;
+        ctx.fill();
+
+        // Eyes looking toward movement direction
+        ctx.shadowBlur = 0;
+        const eyeOffsetX = r * 0.34;
+        const eyeY = -r * 0.18;
+        const eyeR = Math.max(2.6, r * 0.25);
+        const pupilShiftX = g.dir.x * (eyeR * 0.38);
+        const pupilShiftY = g.dir.y * (eyeR * 0.35);
+
+        [-eyeOffsetX, eyeOffsetX].forEach(ex => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#1e3a8a';
+          ctx.beginPath();
+          ctx.arc(ex + pupilShiftX, eyeY + pupilShiftY, eyeR * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.restore();
+      }
+    }
+
+    function drawParticlesAndTexts(tileW, tileH) {
+      for (const pt of state.particles) {
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc((pt.x + 0.5) * tileW, (pt.y + 0.5) * tileH, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const fs = Math.max(12, Math.min(18, Math.round(tileW * 0.34)));
+      ctx.font = `800 ${fs}px 'Noto Sans Thai', 'Inter', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (const ft of state.floatingTexts) {
+        const alpha = Math.max(0, ft.life / ft.maxLife);
+        const tx = (ft.x + 0.5) * tileW;
+        const ty = (ft.y + 0.5) * tileH;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(4, 8, 20, 0.9)';
+        ctx.strokeText(ft.text, tx, ty);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, tx, ty);
+        ctx.restore();
+      }
+    }
+
+    function render(timestamp = performance.now()) {
+      if (!state.maze || state.maze.length === 0) return;
+
+      const timeSec = timestamp / 1000;
+      const tileW = canvasCssW / COLS;
+      const tileH = canvasCssH / ROWS;
+      const meta = LEVEL_META[state.currentLevel] || LEVEL_META[1];
+
+      ctx.save();
+      if (state.screenShake > 0) {
+        const intensity = state.screenShake * 14;
+        ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+      }
+
+      ctx.fillStyle = '#040814';
+      ctx.fillRect(0, 0, canvasCssW, canvasCssH);
+
+      drawMaze(tileW, tileH, meta);
+      drawDots(tileW, tileH);
+      drawAnswerNodes(tileW, tileH, timeSec);
+      drawGhosts(tileW, tileH, timeSec);
+      drawPlayer(tileW, tileH);
+      drawParticlesAndTexts(tileW, tileH);
+
+      ctx.restore();
+    }
+
+    let lastFrameTime = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastFrameTime) lastFrameTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+      lastFrameTime = timestamp;
+
+      update(dt);
+      render(timestamp);
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* ========================================================================
+       13. SUMMARY MODAL & STUDY REVIEW
+       ======================================================================== */
+    let previousStatusBeforeSummary = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function openSummaryModal(mode, bannerText) {
+      const accuracy = state.totalAttempts > 0
+        ? Math.round((state.totalCorrect / state.totalAttempts) * 100)
+        : 0;
+
+      if (mode === 'levelComplete') {
+        summaryTitle.textContent = `ผ่านด่านที่ ${state.currentLevel}!`;
+      } else if (mode === 'victory') {
+        summaryTitle.textContent = 'ชนะครบทั้ง 3 ด่าน!';
+      } else if (mode === 'gameOver') {
+        summaryTitle.textContent = 'จบเกม (Game Over)';
+      } else {
+        summaryTitle.textContent = 'สรุปการเรียนปัจจุบัน';
+      }
+
+      summaryBanner.textContent = bannerText;
+      sumScore.textContent = state.score;
+      sumAccuracy.textContent = `${accuracy}%`;
+      sumTime.textContent = formatTime(state.timeUsedTotal);
+      sumLives.textContent = `${state.lives} / ${state.maxLives}`;
+
+      btnSummaryNextLevel.style.display =
+        mode === 'levelComplete' && state.currentLevel < 3 ? 'inline-flex' : 'none';
+      btnPlayAgain.textContent = mode === 'log' ? '↺ เริ่มด่านนี้ใหม่' : '▶ เล่นอีกครั้ง';
+
+      summaryReviewList.innerHTML = '';
+      if (state.reviewLog.length === 0) {
+        summaryReviewList.innerHTML =
+          '<div style="color:#94a3b8; font-size:0.84rem; text-align:center; padding:12px;">ยังไม่มีประวัติการเก็บคำตอบในรอบนี้</div>';
+      } else {
+        state.reviewLog.forEach(entry => {
+          const item = document.createElement('div');
+          item.className = `review-item ${entry.isCorrect ? 'correct' : 'incorrect'}`;
+          item.innerHTML = `
+            <div style="font-weight:800; margin-bottom:2px;">
+              ${entry.isCorrect ? '✓' : '✕'} [ด่าน ${entry.level}] ${escapeHtml(entry.question)}
+            </div>
+            <div style="font-size:0.78rem; margin-bottom:3px;">
+              คำตอบที่เก็บ: <strong>${escapeHtml(entry.picked)}</strong>
+              ${!entry.isCorrect ? ` | เฉลย: <strong>${escapeHtml(entry.correctAnswers.join(', '))}</strong>` : ''}
+            </div>
+            <div style="font-size:0.76rem; opacity:0.9;">${escapeHtml(entry.explanation)}</div>
+          `;
+          summaryReviewList.appendChild(item);
+        });
+      }
+
+      summaryModal.classList.add('open');
+    }
+
+    /* ========================================================================
+       14. TEACHER QUESTION MANAGER (CRUD + LOCALSTORAGE)
+       ======================================================================== */
+    let qmFilterLevel = 'all';
+    let pendingDeleteId = null;
+    let statusBeforeQM = null;
+
+    function openQM() {
+      if (state.status === 'playing') {
+        statusBeforeQM = 'playing';
+        state.status = 'paused';
+      } else {
+        statusBeforeQM = state.status;
+      }
+      qmResetConfirm.style.display = 'none';
+      qmFormView.style.display = 'none';
+      qmListView.style.display = 'block';
+      renderQMList();
+      qmModal.classList.add('open');
+    }
+
+    function closeQM() {
+      qmModal.classList.remove('open');
+      pendingDeleteId = null;
+      if (statusBeforeQM === 'playing') {
+        state.status = 'playing';
+        btnPause.textContent = '⏸ พักเกม';
+      }
+      statusBeforeQM = null;
+    }
+
+    function renderQMList() {
+      const items = qmFilterLevel === 'all'
+        ? questionBank
+        : questionBank.filter(q => String(q.level) === String(qmFilterLevel));
+
+      qmList.innerHTML = '';
+      if (items.length === 0) {
+        qmList.innerHTML = '<div style="text-align:center; color:#94a3b8; padding:18px;">ไม่พบคำถามในด่านนี้ กด "+ เพิ่มคำถาม" เพื่อสร้างใหม่</div>';
+        return;
+      }
+
+      items.forEach(q => {
+        const card = document.createElement('div');
+        card.className = 'qm-card';
+
+        const isConfirmingDelete = pendingDeleteId === q.id;
+        card.innerHTML = `
+          <div class="qm-card-top">
+            <div>
+              <div class="meta-badges" style="margin-bottom:4px;">
+                <span class="badge badge-level">ด่าน ${q.level}</span>
+                <span class="badge badge-topic">${escapeHtml(q.topic)}</span>
+              </div>
+              <div style="font-weight:700; font-size:0.88rem; color:#f8fafc;">${escapeHtml(q.question)}</div>
+              <div style="font-size:0.76rem; color:#6ee7b7; margin-top:3px;">
+                เฉลย: ${escapeHtml(q.correctAnswers.join(', '))}
+              </div>
+            </div>
+            <div class="qm-card-actions">
+              <button type="button" class="icon-btn btn-qm-edit" data-id="${escapeHtml(q.id)}" style="padding:5px 9px; font-size:0.72rem;">แก้ไข</button>
+              <button type="button" class="icon-btn btn-qm-del" data-id="${escapeHtml(q.id)}" style="padding:5px 9px; font-size:0.72rem; border-color:rgba(244,63,94,0.5); color:#fda4af;">ลบ</button>
+            </div>
+          </div>
+          ${isConfirmingDelete ? `
+            <div class="inline-confirm" style="justify-content:space-between;">
+              <span>ยืนยันการลบคำถามนี้หรือไม่?</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="arcade-btn arcade-btn-danger btn-qm-del-yes" data-id="${escapeHtml(q.id)}" style="padding:4px 10px; font-size:0.7rem;">ลบเลย</button>
+                <button type="button" class="icon-btn btn-qm-del-no" style="padding:4px 10px; font-size:0.7rem;">ยกเลิก</button>
+              </div>
+            </div>
+          ` : ''}
+        `;
+        qmList.appendChild(card);
+      });
+
+      qmList.querySelectorAll('.btn-qm-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = questionBank.find(x => x.id === btn.dataset.id);
+          if (target) openQMForm(target);
+        });
+      });
+
+      qmList.querySelectorAll('.btn-qm-del').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingDeleteId = btn.dataset.id;
+          renderQMList();
+        });
+      });
+
+      qmList.querySelectorAll('.btn-qm-del-no').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pendingDeleteId = null;
+          renderQMList();
+        });
+      });
+
+      qmList.querySelectorAll('.btn-qm-del-yes').forEach(btn => {
+        btn.addEventListener('click', () => {
+          questionBank = questionBank.filter(x => x.id !== btn.dataset.id);
+          saveQuestions();
+          pendingDeleteId = null;
+          renderQMList();
+        });
+      });
+    }
+
+    function addOptionRow(value = '', isCorrect = false) {
+      const row = document.createElement('div');
+      row.className = 'option-editor-row';
+      row.innerHTML = `
+        <input type="text" class="form-input opt-text" placeholder="เช่น Radial nerve" value="${escapeHtml(value)}" />
+        <label class="option-correct-toggle">
+          <input type="checkbox" class="opt-correct" ${isCorrect ? 'checked' : ''} />
+          <span>ถูกต้อง</span>
+        </label>
+        <button type="button" class="icon-btn btn-remove-opt" style="padding:6px 9px;" title="ลบตัวเลือก">✕</button>
+      `;
+      row.querySelector('.btn-remove-opt').addEventListener('click', () => {
+        if (qmOptionsContainer.children.length > 2) {
+          row.remove();
+        }
+      });
+      qmOptionsContainer.appendChild(row);
+    }
+
+    function openQMForm(q = null) {
+      qmFormError.style.display = 'none';
+      qmListView.style.display = 'none';
+      qmFormView.style.display = 'flex';
+      qmOptionsContainer.innerHTML = '';
+
+      if (q) {
+        qmEditId.value = q.id;
+        qmLevel.value = String(q.level);
+        qmTopic.value = q.topic || '';
+        qmQuestion.value = q.question || '';
+        qmExplanation.value = q.explanation || '';
+        qmTerminology.value = (q.terminology || []).join(', ');
+        const correctSet = new Set(q.correctAnswers.map(a => a.trim().toLowerCase()));
+        q.options.forEach(opt => addOptionRow(opt, correctSet.has(opt.trim().toLowerCase())));
+      } else {
+        qmEditId.value = '';
+        qmLevel.value = qmFilterLevel === 'all' ? '1' : qmFilterLevel;
+        qmTopic.value = '';
+        qmQuestion.value = '';
+        qmExplanation.value = '';
+        qmTerminology.value = '';
+        addOptionRow('', true);
+        addOptionRow('', false);
+        addOptionRow('', false);
+        addOptionRow('', false);
+        addOptionRow('', false);
+      }
+    }
+
+    function handleQMFormSubmit(e) {
+      e.preventDefault();
+      qmFormError.style.display = 'none';
+
+      const rows = Array.from(qmOptionsContainer.querySelectorAll('.option-editor-row'));
+      const options = [];
+      const correctAnswers = [];
+
+      rows.forEach(row => {
+        const text = row.querySelector('.opt-text').value.trim();
+        const isCorrect = row.querySelector('.opt-correct').checked;
+        if (text) {
+          options.push(text);
+          if (isCorrect) correctAnswers.push(text);
+        }
+      });
+
+      if (options.length < 2) {
+        qmFormError.textContent = 'กรุณากรอกตัวเลือกคำตอบอย่างน้อย 2 ตัวเลือก';
+        qmFormError.style.display = 'block';
+        return;
+      }
+
+      if (correctAnswers.length === 0) {
+        qmFormError.textContent = 'กรุณาติ๊กเลือกคำตอบที่ถูกต้องอย่างน้อย 1 ข้อ';
+        qmFormError.style.display = 'block';
+        return;
+      }
+
+      const payload = {
+        id: qmEditId.value || `custom-${Date.now()}`,
+        level: Number(qmLevel.value),
+        topic: qmTopic.value.trim(),
+        question: qmQuestion.value.trim(),
+        options,
+        correctAnswers,
+        explanation: qmExplanation.value.trim(),
+        terminology: qmTerminology.value
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+      };
+
+      const existingIdx = questionBank.findIndex(x => x.id === payload.id);
+      if (existingIdx >= 0) {
+        questionBank[existingIdx] = payload;
+      } else {
+        questionBank.push(payload);
+      }
+
+      saveQuestions();
+      qmFormView.style.display = 'none';
+      qmListView.style.display = 'block';
+      renderQMList();
+    }
+
+    /* ========================================================================
+       15. INPUT HANDLERS (KEYBOARD, TOUCH SWIPE & UI BUTTONS)
+       ======================================================================== */
+    function bindEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      // Audio mute toggle
+      btnMute.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        muteIcon.textContent = sound.muted ? '🔇' : '🔊';
+      });
+
+      btnDismissFeedback.addEventListener('click', hideFeedback);
+
+      // Level selection cards on overlay
+      document.querySelectorAll('.level-card-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedLevel = Number(btn.dataset.level);
+          updateLevelSwitcherUI(state.selectedLevel);
+        });
+      });
+
+      // Quick level switcher buttons (in footer and inside question prompt popup)
+      document.querySelectorAll('.level-switch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetLevel = Number(btn.dataset.switchLevel);
+          startLevel(targetLevel, true);
+        });
+      });
+
+      // Arena overlay buttons
+      btnOverlayPrimary.addEventListener('click', () => {
+        if (state.status === 'menu') {
+          startLevel(state.selectedLevel, true);
+        } else if (state.status === 'paused') {
+          togglePause();
+        }
+      });
+
+      btnOverlaySecondary.addEventListener('click', () => {
+        startLevel(state.currentLevel, true);
+      });
+
+      // Footer control buttons
+      btnPause.addEventListener('click', () => {
+        if (state.status === 'playing' || state.status === 'paused') {
+          togglePause();
+        }
+      });
+
+      btnRestart.addEventListener('click', () => {
+        startLevel(state.currentLevel, true);
+      });
+
+      btnSummaryLog.addEventListener('click', () => {
+        previousStatusBeforeSummary = state.status;
+        if (state.status === 'playing') {
+          state.status = 'paused';
+          btnPause.textContent = '▶ เล่นต่อ';
+        }
+        openSummaryModal('log', `ความคืบหน้าปัจจุบัน — ด่าน ${state.currentLevel}: ${LEVEL_META[state.currentLevel].name}`);
+      });
+
+      // Question Prompt & Explanation popup buttons
+      btnStartQuestionPlay.addEventListener('click', beginPlayingCurrentQuestion);
+      btnPromptSelectLevel.addEventListener('click', showMenuOverlay);
+      btnExpNextQuestion.addEventListener('click', proceedAfterExplanation);
+
+      // Summary modal buttons
+      btnCloseSummary.addEventListener('click', () => {
+        summaryModal.classList.remove('open');
+        if (previousStatusBeforeSummary === 'playing') {
+          state.status = 'playing';
+          btnPause.textContent = '⏸ พักเกม';
+        }
+        previousStatusBeforeSummary = null;
+      });
+
+      btnSummaryNextLevel.addEventListener('click', () => {
+        summaryModal.classList.remove('open');
+        if (state.currentLevel < 3) {
+          startLevel(state.currentLevel + 1, false);
+        }
+      });
+
+      btnPlayAgain.addEventListener('click', () => {
+        summaryModal.classList.remove('open');
+        const nextStart = state.status === 'victory' ? 1 : state.currentLevel;
+        startLevel(nextStart, true);
+      });
+
+      // Teacher Question Manager buttons
+      btnQuestionManager.addEventListener('click', openQM);
+      btnCloseQM.addEventListener('click', closeQM);
+      btnAddQuestion.addEventListener('click', () => openQMForm(null));
+      btnAddOptionRow.addEventListener('click', () => addOptionRow('', false));
+      btnCancelForm.addEventListener('click', () => {
+        qmFormView.style.display = 'none';
+        qmListView.style.display = 'block';
+      });
+      qmFormView.addEventListener('submit', handleQMFormSubmit);
+
+      document.querySelectorAll('.qm-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.qm-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          qmFilterLevel = tab.dataset.qmLevel;
+          pendingDeleteId = null;
+          renderQMList();
+        });
+      });
+
+      btnResetQuestions.addEventListener('click', () => {
+        qmResetConfirm.style.display = 'flex';
+      });
+      btnConfirmResetNo.addEventListener('click', () => {
+        qmResetConfirm.style.display = 'none';
+      });
+      btnConfirmResetYes.addEventListener('click', () => {
+        questionBank = JSON.parse(JSON.stringify(DEFAULT_ANATOMY_QUESTIONS));
+        saveQuestions();
+        qmResetConfirm.style.display = 'none';
+        renderQMList();
+      });
+
+      // Keyboard controls (Arrows / WASD / Space / P / Enter)
+      window.addEventListener('keydown', e => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || qmModal.classList.contains('open')) {
+          return;
+        }
+
+        if (questionPromptModal.classList.contains('open')) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            beginPlayingCurrentQuestion();
+          }
+          return;
+        }
+
+        if (explanationModal.classList.contains('open')) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            proceedAfterExplanation();
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+          e.preventDefault();
+          queueDirection(0, -1);
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+          e.preventDefault();
+          queueDirection(0, 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+          e.preventDefault();
+          queueDirection(-1, 0);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          e.preventDefault();
+          queueDirection(1, 0);
+        } else if (e.key === 'p' || e.key === 'P' || e.key === ' ') {
+          if (state.status === 'playing' || state.status === 'paused') {
+            e.preventDefault();
+            togglePause();
+          }
+        }
+      });
+
+      // Smartphone touch swipe controls on maze arena (continuous anchor reset for easy cornering)
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let isSwiping = false;
+      const SWIPE_THRESHOLD = 20;
+
+      arenaWrapper.addEventListener('touchstart', e => {
+        if (state.status !== 'playing') return;
+        const touch = e.touches[0];
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+        isSwiping = true;
+      }, { passive: true });
+
+      arenaWrapper.addEventListener('touchmove', e => {
+        if (!isSwiping || state.status !== 'playing') return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+
+        if (Math.hypot(dx, dy) >= SWIPE_THRESHOLD) {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            queueDirection(dx > 0 ? 1 : -1, 0);
+          } else {
+            queueDirection(0, dy > 0 ? 1 : -1);
+          }
+          // Reset anchor so users can smoothly chain turns without lifting their finger
+          touchStartX = touch.clientX;
+          touchStartY = touch.clientY;
+        }
+      }, { passive: false });
+
+      arenaWrapper.addEventListener('touchend', () => {
+        isSwiping = false;
+      }, { passive: true });
+
+      arenaWrapper.addEventListener('touchcancel', () => {
+        isSwiping = false;
+      }, { passive: true });
+    }
+
+    /* ========================================================================
+       16. APPLICATION BOOTSTRAP
+       ======================================================================== */
+    function initGame() {
+      try {
+        loadQuestions();
+        bindEvents();
+        startLevel(1, true);
+        resizeCanvas();
+        requestAnimationFrame(gameLoop);
+      } catch (err) {
+        console.error('ANATOMY PAC initialization failed:', err);
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      initGame();
+    } else {
+      window.addEventListener('load', initGame);
+    }
+  </script>
+</body>
+</html>
